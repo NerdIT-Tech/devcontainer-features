@@ -9,6 +9,7 @@ uv = "latest"
 "npm:@devcontainers/cli" = "0.89.0"
 actionlint = "1.7.12"
 yamllint = "1.38.0"
+shellcheck = "0.11.0"
 
 [tasks.validate]
 description = "Validate feature manifests (JSON) and shell scripts (bash -n)"
@@ -35,6 +36,10 @@ if [ "$any_failed" = true ]; then
   exit 1
 fi
 '''
+
+[tasks.shellcheck]
+description = "Lint every tracked shell script with shellcheck"
+run = "git ls-files -z '*.sh' | xargs -0 shellcheck -x"
 
 [tasks.lint-yaml]
 description = "Lint YAML files with yamllint"
@@ -70,4 +75,21 @@ set -eu
 cp lib/volume-mount.sh src/claude-cache/volume-mount.sh
 cp lib/volume-mount.sh src/go-cache/volume-mount.sh
 cp lib/volume-mount.sh src/opencode-data/volume-mount.sh
+'''
+
+[tasks.check]
+description = "Run every static check CI runs on a pull request"
+# Extension point: core checks go in `depends` (they run in parallel).
+# Checks owned by other tickets go in `optional` below and run only once
+# their task exists (e.g. test-discovery from #70, factory checks from #73).
+# Once such a task has landed, move it from `optional` into `depends`.
+depends = ["validate", "shellcheck", "lint-yaml", "lint-actions"]
+run = '''
+set -eu
+optional="test-discovery factory-typecheck factory-test"
+for task in $optional; do
+  if mise tasks info "$task" >/dev/null 2>&1; then
+    mise run "$task"
+  fi
+done
 '''
