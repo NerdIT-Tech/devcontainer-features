@@ -2,6 +2,8 @@
 set -euo pipefail
 
 # Feature test: verify the OpenCode CLI is installed and on the PATH.
+# Injected by the devcontainer CLI at test time; not in the repo.
+# shellcheck source=/dev/null
 source dev-container-features-test-lib
 
 check "opencode binary exists" command -v opencode

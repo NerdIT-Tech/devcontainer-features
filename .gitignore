@@ -20,3 +20,7 @@ node_modules/
 remoteContainers-*.log
 
 __pycache__/
+
+# Claude Code local state (agent instructions live in .agents/)
+.claude/worktrees/
+.claude/settings.local.json
