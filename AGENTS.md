@@ -31,4 +31,14 @@ mise run test-scenarios -- <feature>           # scenario features
 
 Devcontainer CLI and other tool versions come from mise, not a global npm install. CI scoping: changing files outside `src/` and `test/` runs the whole matrix.
 
-Repo-local OpenCode config: `.opencode/opencode.json` (ponytail plugin, agents, skills under `.opencode/`).
+## Agent instructions
+
+Agent roles go in `.agents/agents/<role>/agent.md` and skills in `.agents/skills/<skill>/SKILL.md`. Edit them there: `.claude/skills` is a symlink to `.agents/skills`, and `CLAUDE.md` is a symlink to this file.
+
+## Writing standard
+
+Write all agent output, including replies, commit messages, pull request bodies, issues, Specs, review findings, code comments, docs, ADRs, and skills, in the [Google developer documentation style](https://developers.google.com/style). Before you draft or edit prose, run the `google-tech-writing` skill.
+
+## ADRs
+
+Before you change or review files, every role reads each ADR in `docs/adrs/` whose `applies_to` glob matches a changed path, and follows its MUST and MUST NOT rules. Cite the rule `id` (for example, `R-FEAT-002`) in every finding, commit, or pull request that a rule decides.
