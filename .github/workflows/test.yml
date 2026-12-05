@@ -37,3 +37,6 @@ jobs:
 
       - name: Validate each feature manifest and install script
         run: mise run validate
+
+      - name: Test Feature discovery script
+        run: mise run test-discovery

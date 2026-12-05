@@ -7,7 +7,7 @@ status: accepted
 # Feature scenarios under test/
 
 MUST: Every feature has a scenario directory `test/<feature>/` with either `test.sh` or `scenarios.json` plus its scripts.
-MUST: New scenarios are wired into `.github/workflows/test-features.yml`.
+MUST NOT: List Feature ids in `.github/workflows/test-features.yml`; its matrix is discovered from `test/<feature>/` (R-CI-001), and a Feature with no tests fails CI.
 
 ## Why
 

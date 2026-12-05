@@ -41,9 +41,7 @@ The default base image is `mcr.microsoft.com/devcontainers/base:ubuntu`.
 
 3. Register the feature in `.release-please-config.json` (release-type `simple`).
 
-4. Wire the feature into `.github/workflows/test-features.yml` matrix lists (`autogen_all` or `scenarios_all`).
-
-5. Open a PR with a [Conventional Commits](#commit-conventions) message.
+4. Open a PR with a [Conventional Commits](#commit-conventions) message.
 
 ## Code style
 

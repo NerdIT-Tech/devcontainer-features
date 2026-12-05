@@ -2,13 +2,10 @@ name: Release Dev Container Features
 
 on:
   push:
+    # Any <feature-id>/v* tag; the "Check tag names a Feature" step rejects a
+    # prefix that is not a directory under src/ (ADR 0009).
     tags:
-      - "claude-cache/v*"
-      - "go-cache/v*"
-      - "opencode/v*"
-      - "opencode-data/v*"
-      - "podman-remote/v*"
-      - "xdg-utils/v*"
+      - "*/v*"
   workflow_dispatch:
 
 permissions:
@@ -32,6 +29,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Check tag names a Feature
+        if: ${{ github.event_name == 'push' }}
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          id=$(scripts/discover-features.sh tag-prefix "$TAG")
+          echo "Tag $TAG names Feature $id"
 
       - name: Publish Features to GHCR
         uses: devcontainers/action@1082abd5d2bf3a11abccba70eef98df068277772  # v1.4.3
