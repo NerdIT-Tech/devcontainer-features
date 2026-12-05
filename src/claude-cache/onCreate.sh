@@ -5,6 +5,7 @@ set -euo pipefail
 # mounted. The volume is mounted at /mnt; we own it and point Claude Code's
 # expected ~/.claude location at it via a symlink so settings, credentials,
 # and memory persist across container rebuilds.
+# shellcheck source=volume-mount.sh
 source "$(dirname "$0")/volume-mount.sh"
 
 claude_mount=/mnt/claude-cache
