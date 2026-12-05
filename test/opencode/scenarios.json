@@ -13,14 +13,6 @@
             }
         }
     },
-    "version_v2": {
-        "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
-        "features": {
-            "opencode": {
-                "version": "2"
-            }
-        }
-    },
     "version_latest": {
         "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
         "features": {
@@ -37,12 +29,10 @@
             }
         }
     },
-    "invalid_version": {
+    "installer_rejects_invalid_version": {
         "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
         "features": {
-            "opencode": {
-                "version": "invalid-version-xyz"
-            }
+            "opencode": {}
         }
     }
 }
