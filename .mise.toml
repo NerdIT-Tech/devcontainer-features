@@ -81,19 +81,26 @@ cp lib/volume-mount.sh src/go-cache/volume-mount.sh
 cp lib/volume-mount.sh src/opencode-data/volume-mount.sh
 '''
 
-[tasks.check]
-description = "Run every static check CI runs on a pull request"
-# Extension point: core checks go in `depends` (they run in parallel).
-# Checks owned by other tickets go in `optional` below and run only once
-# their task exists (e.g. factory checks from #73).
-# Once such a task has landed, move it from `optional` into `depends`.
-depends = ["validate", "shellcheck", "lint-yaml", "lint-actions", "test-discovery"]
+[tasks.factory-install]
+description = "Install the software factory's npm dependencies when they are missing"
 run = '''
 set -eu
-optional="factory-typecheck factory-test"
-for task in $optional; do
-  if mise tasks info "$task" >/dev/null 2>&1; then
-    mise run "$task"
-  fi
-done
+if [ ! -d .sandcastle/node_modules ]; then
+  npm ci --prefix .sandcastle --no-audit --no-fund
+fi
 '''
+
+[tasks.factory-typecheck]
+description = "Typecheck the software factory (.sandcastle/)"
+depends = ["factory-install"]
+run = "npm run --prefix .sandcastle --silent typecheck"
+
+[tasks.factory-test]
+description = "Run the software factory's flow tests (.sandcastle/)"
+depends = ["factory-install"]
+run = "npm run --prefix .sandcastle --silent test"
+
+[tasks.check]
+description = "Run every static check CI runs on a pull request"
+# Every check goes in `depends`; they run in parallel.
+depends = ["validate", "shellcheck", "lint-yaml", "lint-actions", "test-discovery", "factory-typecheck", "factory-test"]
