@@ -11,6 +11,8 @@
 #       and a Feature with neither fails. With --changed, FILE lists changed
 #       paths, one per line; only Features touched under src/ or test/ are
 #       kept, unless a path lies elsewhere or FILE is empty (then all run).
+#       Software factory paths (.sandcastle/ and the factory-*.yml
+#       workflows) touch no Feature, so a factory-only change runs none.
 #   scopes
 #       Print the allowed PR scopes, one per line: every Feature id, then
 #       the fixed repo scopes.
@@ -63,13 +65,15 @@ in_scope() {
   return 1
 }
 
-# changed_scope <file>: print "all" when a path lies outside src/ and test/
-# or the list is empty; otherwise print each touched Feature id.
+# changed_scope <file>: print "all" when a path lies outside src/, test/ and
+# the factory paths, or the list is empty; otherwise print each touched
+# Feature id (nothing when only factory paths changed).
 changed_scope() {
-  local path id ids=()
+  local path id ids=() factory=false
   while IFS= read -r path || [ -n "$path" ]; do
     case "$path" in
       "") ;;
+      .sandcastle/* | .github/workflows/factory-*.yml) factory=true ;;
       src/*/* | test/*/*)
         id="${path#*/}"
         ids+=("${id%%/*}")
@@ -81,7 +85,7 @@ changed_scope() {
     esac
   done <"$1"
   if [ "${#ids[@]}" -eq 0 ]; then
-    echo all
+    if [ "$factory" = false ]; then echo all; fi
   else
     printf '%s\n' "${ids[@]}" | LC_ALL=C sort -u
   fi

@@ -35,7 +35,9 @@ jobs:
       # Scope every test job to the Features this change actually touches so
       # each PR's test run matches its feature (issue #42). A change outside
       # src/ and test/ (workflows, repo docs, ...) falls back to running
-      # everything, since it could affect any feature.
+      # everything, since it could affect any feature. Software factory
+      # changes (.sandcastle/, factory-*.yml) touch no Feature, so a
+      # factory-only change runs none; `mise run check` covers it.
       - id: detect
         shell: bash
         env:
