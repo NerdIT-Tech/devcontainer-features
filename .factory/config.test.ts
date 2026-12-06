@@ -9,11 +9,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { LABELS } from "../.sandcastle/shared/labels.ts";
-import { stageOf } from "../.sandcastle/shared/lifecycle.ts";
-import { templatePath } from "../.sandcastle/spec/spec-template.ts";
-import { FakeHost, type Files } from "../.sandcastle/test/fake-host.ts";
-import { runAddress, runImplement, runReview, runSpec } from "../.sandcastle/test/harness.ts";
+import { FakeHost, LABELS, runAddress, runImplement, runReview, runSpec, stageOf, templatePath, type Files } from "../.sandcastle/testing.ts";
 import { config } from "./config.ts";
 
 const MANIFEST = "devcontainer-feature.json";

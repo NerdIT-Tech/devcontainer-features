@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ownerRules, ownershipDrift } from "../.sandcastle/shared/codeowners.ts";
+import { ownerRules, ownershipDrift } from "../.sandcastle/testing.ts";
 import { MAINTAINER, config } from "./config.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");

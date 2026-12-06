@@ -2,7 +2,11 @@
   "name": "software-factory",
   "private": true,
   "type": "module",
-  "description": "The software factory: agent workflows that turn triaged issues into reviewed pull requests. Nothing outside this directory imports from it.",
+  "description": "The software factory: agent workflows that turn triaged issues into reviewed pull requests. Outside this directory, only .factory/ imports from it, and only through the two entry points.",
+  "exports": {
+    "./contract": "./contract.ts",
+    "./testing": "./testing.ts"
+  },
   "engines": {
     "node": ">=20"
   },
