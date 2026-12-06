@@ -30,6 +30,10 @@ _Avoid_: feature request, suggestion, ticket
 The body of an issue after the specifier expands it. A spec targets exactly one Feature, or the repository's tooling, and never several Features at once.
 _Avoid_: ticket, requirements document, feature request
 
+**Spec template**:
+The set and order of sections that a Spec has. A rule picks the template from the Candidate's labels. A bug gets a shorter template than other changes.
+_Avoid_: spec format, spec schema
+
 **Stage**:
 Where an issue is in the factory's lifecycle. The stage always follows from the issue's labels.
 _Avoid_: status, state, phase
