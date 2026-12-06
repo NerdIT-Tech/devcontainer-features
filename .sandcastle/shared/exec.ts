@@ -22,11 +22,12 @@ export interface ExecResult {
 /** Runs `command` with `args`. Throws on a nonzero exit unless `allowFailure` is set. */
 export function exec(command: string, args: readonly string[], options: ExecOptions = {}): Promise<ExecResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, [...args], { stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, ...options.env }, ...(options.cwd === undefined ? {} : { cwd: options.cwd }) });
+    const stdin = options.input === undefined ? "ignore" : "pipe";
+    const child = spawn(command, [...args], { stdio: [stdin, "pipe", "pipe"], env: { ...process.env, ...options.env }, ...(options.cwd === undefined ? {} : { cwd: options.cwd }) });
     let stdout = "";
     let stderr = "";
-    child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString("utf8")));
-    child.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString("utf8")));
+    child.stdout?.on("data", (chunk: Buffer) => (stdout += chunk.toString("utf8")));
+    child.stderr?.on("data", (chunk: Buffer) => (stderr += chunk.toString("utf8")));
     child.on("error", reject);
     child.on("close", (code) => {
       const exitCode = code ?? 1;
@@ -36,6 +37,10 @@ export function exec(command: string, args: readonly string[], options: ExecOpti
       }
       resolve({ stdout, exitCode });
     });
-    child.stdin.end(options.input ?? "");
+    if (child.stdin !== null) {
+      // A program may exit before it reads its input; its exit code reports any real failure.
+      child.stdin.on("error", () => {});
+      child.stdin.end(options.input);
+    }
   });
 }

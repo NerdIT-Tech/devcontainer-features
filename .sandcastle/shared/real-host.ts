@@ -7,7 +7,8 @@ import { noSandbox } from "@ai-hero/sandcastle/sandboxes/no-sandbox";
 import type { ZodType, ZodTypeDef } from "zod";
 import type { RevisionReader } from "./config.ts";
 import { ensureLabels } from "./ensure-labels.ts";
-import { gh, git } from "./gh.ts";
+import type { ExecOptions } from "./exec.ts";
+import { gh, git as gitIn } from "./gh.ts";
 import type { AgentRequest, CheckBucket, CheckResult, FactoryHost, PrView } from "./host.ts";
 import { parseIssue } from "./issue.ts";
 import { editArgs, type Edit } from "./lifecycle.ts";
@@ -19,6 +20,8 @@ export interface RealHostOptions {
   readonly pushToken?: string;
   /** The ref that dispatched workflows run on. */
   readonly dispatchRef: string;
+  /** The local repository that git calls run in. Defaults to the current directory. */
+  readonly cwd?: string;
 }
 
 const ISSUE_FIELDS = "number,title,body,labels,createdAt,comments";
@@ -84,6 +87,7 @@ function common(request: AgentRequest) {
 
 export function realHost(options: RealHostOptions): FactoryHost {
   const repository = options.repository;
+  const git = (args: readonly string[], extra: ExecOptions = {}) => gitIn(args, { ...extra, ...(options.cwd === undefined ? {} : { cwd: options.cwd }) });
   const pushToken = (): string => {
     if (options.pushToken === undefined || options.pushToken === "") {
       throw new Error("this job holds no push credential");
@@ -182,7 +186,8 @@ export function realHost(options: RealHostOptions): FactoryHost {
         if (result.exitCode !== 0) return []; // The branch doesn't exist yet.
         return list(JSON.parse(result.stdout)).filter((email): email is string => typeof email === "string");
       },
-      changedPaths: async (base, head) => lines((await git(["diff", "--name-only", `${base}...${head}`])).stdout),
+      // `--no-renames` lists both sides of a rename, so moving a protected path away still names it.
+      changedPaths: async (base, head) => lines((await git(["diff", "--name-only", "--no-renames", `${base}...${head}`])).stdout),
       commitMessages: async (base, head) =>
         (await git(["log", "--format=%B%x00", `${base}..${head}`])).stdout
           .split("\0")

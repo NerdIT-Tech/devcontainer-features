@@ -104,7 +104,7 @@ export interface FactoryHost {
   readonly git: {
     /** The author emails of the commits on `branch` that `base` lacks. Empty when the branch doesn't exist. */
     branchAuthorEmails(base: string, branch: string): Promise<string[]>;
-    /** The paths that differ between `base` and `head` (three-dot). */
+    /** The paths that differ between `base` and `head` (three-dot). A rename lists both its old and its new path. */
     changedPaths(base: string, head: string): Promise<string[]>;
     /** The full messages of the commits in `base..head`. */
     commitMessages(base: string, head: string): Promise<string[]>;

@@ -11,6 +11,7 @@ import { countRounds } from "../address-review/rounds.ts";
 import type { RepoConfig } from "../shared/config.ts";
 import type { FactoryHost } from "../shared/host.ts";
 import { formatIssue } from "../shared/issue.ts";
+import { LABELS } from "../shared/labels.ts";
 import { addressDecision, needsHumanEdit, reviewEdit } from "../shared/lifecycle.ts";
 import { loadPrompt, repoValues } from "../shared/prompt.ts";
 import { agentRequest } from "../shared/runner.ts";
@@ -63,10 +64,12 @@ export async function reviewPrepare(host: FactoryHost, config: RepoConfig, input
     specSource = `issue #${issueNumber}`;
   }
   const baseSha = await host.git.mergeBase(`origin/${view.baseRef}`, view.headSha);
+  // The git diff, not GitHub's file list, because GitHub names only the new path of a rename.
+  const paths = await host.git.changedPaths(baseSha, view.headSha);
   const reasons = await ruleReasons(config.doorRules, {
     base: host.git.revision(baseSha),
     head: host.git.revision(view.headSha),
-    paths: view.files,
+    paths,
   });
   const checks = await waitForChecks(host, number, config.reviewChecks.workflows, config.reviewChecks.timeoutSeconds);
   const info: PrInfo = {
@@ -74,7 +77,7 @@ export async function reviewPrepare(host: FactoryHost, config: RepoConfig, input
     headSha: view.headSha,
     branch: view.branch,
     agent: isAgentBranch(view.branch),
-    paths: view.files,
+    paths,
     labels: view.labels,
     situation: reviews.some((body) => body.includes(REVIEW_MARKER)) ? "followup" : "first",
     addressRounds: countRounds(view.commits),
@@ -134,6 +137,7 @@ export async function reviewPublish(
     tiers: config.tiers,
     reviewerDoor: review.door.kind,
     reviewerReason: review.door.reason,
+    wasOneWay: info.labels.includes(LABELS.doorOneWay),
   });
   const rendered = renderReview(review, door, visibleLines(input.diff));
   if (!(await host.prs.postReview(info.number, { commitId: info.headSha, body: rendered.body, comments: rendered.comments }))) {

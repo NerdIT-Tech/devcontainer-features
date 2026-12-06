@@ -4,7 +4,8 @@
 //
 //   1. a deterministic door rule from the repository config,
 //   2. a change to a human-review path,
-//   3. the reviewer's own judgment.
+//   3. the reviewer's own judgment,
+//   4. an earlier review that made it one-way.
 //
 // A rule that throws counts as one-way, because an unknown is not safe.
 
@@ -41,6 +42,8 @@ export interface DoorInput {
   readonly tiers: PathTiers;
   readonly reviewerDoor: Door;
   readonly reviewerReason: string;
+  /** Whether an earlier review already labeled the pull request one-way. */
+  readonly wasOneWay: boolean;
 }
 
 export function classifyDoor(input: DoorInput): ClassifiedDoor {
@@ -51,6 +54,9 @@ export function classifyDoor(input: DoorInput): ClassifiedDoor {
   }
   if (input.reviewerDoor === "one-way") {
     reasons.push(`the reviewer judged it one-way: ${input.reviewerReason}`);
+  }
+  if (input.wasOneWay) {
+    reasons.push("an earlier review made it one-way, and a later review never lowers the door");
   }
   return { door: reasons.length > 0 ? "one-way" : "two-way", reasons };
 }

@@ -138,7 +138,8 @@ async function surfaceOf(revision: RevisionReader, id: string): Promise<Set<stri
 /**
  * Diffs each changed Feature's published surface between base and head. A
  * fact that the base has and the head lacks was removed or changed, which is
- * one-way. Facts the head adds (a new option) are not.
+ * one-way. So is a volume that the head adds, because its first release locks
+ * in the name. Other facts the head adds (a new option) are not.
  */
 const publishedSurface: DoorRule = async ({ base, head, paths }) => {
   const reasons: string[] = [];
@@ -153,6 +154,10 @@ const publishedSurface: DoorRule = async ({ base, head, paths }) => {
     const lost = [...before].filter((fact) => !after.has(fact));
     if (lost.length > 0) {
       reasons.push(`it removes or changes the published surface of \`${id}\`: ${lost.join("; ")}`);
+    }
+    const volumes = [...after].filter((fact) => fact.startsWith("volume ") && !before.has(fact));
+    if (volumes.length > 0) {
+      reasons.push(`it adds a volume to \`${id}\`, and the first release locks in its name: ${volumes.join("; ")}`);
     }
   }
   return reasons.length === 0 ? undefined : { door: "one-way", reason: reasons.join(". ") };
@@ -218,7 +223,7 @@ const promptContext: RepoConfig["promptContext"] = {
     "renames a volume or changes a mount target, or moves a path that `install.sh` or `onCreate.sh` installs into. Adding an option with a default isn't breaking.",
   ].join(" "),
   door: [
-    "A pull request is one-way when it changes an existing Feature's published surface, adds a new Feature, or touches a human-review path (ADR 0007, R-FACTORY-001).",
+    "A pull request is one-way when it changes an existing Feature's published surface, adds a volume to a Feature, adds a new Feature, or touches a human-review path (ADR 0007, R-FACTORY-001).",
     "A script diffs each Feature's manifest and scripts between base and head and already sets one-way for those cases; you may raise the door for anything else hard to reverse, but never lower it.",
   ].join(" "),
   specRules: [

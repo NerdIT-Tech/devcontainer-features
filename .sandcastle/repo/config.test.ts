@@ -135,6 +135,19 @@ describe("the repository config's door rules, through the review and address flo
     });
   }
 
+  it("makes a new volume on an existing Feature one-way, because its first release locks in the name", async () => {
+    const host = new FakeHost();
+    const mounts = [
+      { source: "widget-cache-${devcontainerId}", target: "/mnt/widget-cache", type: "volume" },
+      { source: "widget-logs-${devcontainerId}", target: "/mnt/widget-logs", type: "volume" },
+    ];
+    const pr = agentPr(host, { [`src/widget-cache/${MANIFEST}`]: manifest({ mounts }), "test/widget-cache/test.sh": "#!/usr/bin/env bash\n# logs\n" });
+    host.script("reviewer", verdict("two-way"));
+    assert.equal(await reviewThenAddress(host, pr), false);
+    assert.ok(isOneWay(host, pr));
+    assert.match(host.pr(pr).reviews[0]?.body ?? "", /widget-logs-\$\{devcontainerId\}/);
+  });
+
   it("keeps a new option two-way, because nothing existing changes", async () => {
     const host = new FakeHost();
     const options = { size: { type: "string", default: "small" }, color: { type: "string", default: "red" } };
@@ -173,6 +186,18 @@ describe("the repository config's door rules, through the review and address flo
     assert.equal(await reviewThenAddress(host, pr, true), false);
     assert.ok(isOneWay(host, pr));
     assert.ok(!host.pr(pr).labels.includes(LABELS.doorTwoWay));
+  });
+
+  it("keeps a door one-way after the reviewer raised it, when a later review says two-way", async () => {
+    const host = new FakeHost();
+    const pr = agentPr(host, { "docs/guide.md": "better\n" }, "docs(docs): improve the guide");
+    host.script("reviewer", verdict("one-way", "It documents a new default."), verdict("two-way"));
+    host.script("addresser", fixes());
+    assert.equal(await reviewThenAddress(host, pr), false);
+    assert.equal(await reviewThenAddress(host, pr, true), false);
+    assert.ok(isOneWay(host, pr));
+    assert.ok(!host.pr(pr).labels.includes(LABELS.doorTwoWay));
+    assert.match(host.pr(pr).reviews[1]?.body ?? "", /Door: one-way/);
   });
 
   it("makes a human-review change one-way", async () => {
@@ -237,6 +262,15 @@ describe("the repository config's paths and scopes, through the implement flow",
       assert.equal(stageOf(host.issue(number).labels), "Blocked");
     });
   }
+
+  it("blocks the push when the run renames a never-edit path away", async () => {
+    const host = new FakeHost();
+    const number = queued(host, { "src/widget-cache/version.txt": null, "src/widget-cache/VERSION": "1.0.0\n", "test/widget-cache/test.sh": "y" });
+    await runImplement(host, config, start);
+    assert.deepEqual(host.pushes, []);
+    assert.equal(stageOf(host.issue(number).labels), "Blocked");
+    assert.match(host.issue(number).comments.at(-1) ?? "", /src\/widget-cache\/version\.txt/);
+  });
 
   for (const path of [
     ".sandcastle/repo/config.ts",
