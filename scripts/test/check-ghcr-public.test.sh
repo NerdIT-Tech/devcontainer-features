@@ -98,7 +98,8 @@ if [ ! -s "$work/port" ]; then
   echo "the fake registry did not start" >&2
   exit 1
 fi
-export GHCR_URL="http://127.0.0.1:$(cat "$work/port")"
+port="$(cat "$work/port")"
+export GHCR_URL="http://127.0.0.1:$port"
 export GITHUB_REPOSITORY_OWNER=acme
 export GITHUB_REPOSITORY=acme/features
 
@@ -137,13 +138,12 @@ expect_line() {
   fi
 }
 
-# expect_status <name> <zero|nonzero>
+# expect_status <name> <code>: the last run exited with exactly that code.
 expect_status() {
-  if { [ "$2" = zero ] && [ "$status" -eq 0 ]; } ||
-    { [ "$2" = nonzero ] && [ "$status" -ne 0 ]; }; then
+  if [ "$status" -eq "$2" ]; then
     pass "$1"
   else
-    fail "$1: expected $2 exit, got $status"
+    fail "$1: expected exit $2, got $status"
   fi
 }
 
@@ -165,7 +165,7 @@ add_feature "$repo" alpha
 add_feature "$repo" beta
 set_behaviors '{"acme/features":"public","acme/features/alpha":"public","acme/features/beta":"public"}'
 run_check "$repo"
-expect_status "all packages public: exits 0" zero
+expect_status "all packages public: exits 0" 0
 expect_count "all packages public: one result line per package (N+1)" 3
 expect_line "all packages public: names the repository package" "OK      acme/features is public"
 expect_line "all packages public: names a Feature package" "OK      acme/features/beta is public"
@@ -174,7 +174,7 @@ expect_line "all packages public: names a Feature package" "OK      acme/feature
 
 set_behaviors '{"acme/features":"public","acme/features/alpha":"private","acme/features/beta":"public"}'
 run_check "$repo"
-expect_status "one package private: exits non-zero" nonzero
+expect_status "one package private: exits 1" 1
 expect_count "one package private: still checks every package" 3
 expect_line "one package private: reports the private package" "ERROR   acme/features/alpha is private"
 expect_line "one package private: still reports public packages" "OK      acme/features/beta is public"
@@ -184,14 +184,14 @@ private_out="$out"
 
 set_behaviors '{"acme/features":"anonymous","acme/features/alpha":"anonymous","acme/features/beta":"anonymous"}'
 run_check "$repo"
-expect_status "anonymous 200: exits 0" zero
+expect_status "anonymous 200: exits 0" 0
 expect_line "anonymous 200: reports the package as public" "OK      acme/features/alpha is public"
 
 # --- server error -----------------------------------------------------------
 
 set_behaviors '{"acme/features":"public","acme/features/alpha":"error","acme/features/beta":"public"}'
 run_check "$repo"
-expect_status "server error: exits non-zero" nonzero
+expect_status "server error: exits 2" 2
 expect_line "server error: reports the package as undetermined" "UNKNOWN acme/features/alpha"
 if grep -qF "is private" <<<"$out"; then
   fail "server error: must not report the package as private"
@@ -208,15 +208,25 @@ fi
 
 status=0
 out="$(GHCR_URL="http://127.0.0.1:1" "$check" --root "$repo")" || status=$?
-expect_status "unreachable registry: exits non-zero" nonzero
+expect_status "unreachable registry: exits 2" 2
 expect_line "unreachable registry: reports the package as undetermined" "UNKNOWN acme/features"
+
+# --- a malformed manifest ----------------------------------------------------
+
+broken="$(new_repo broken)"
+add_feature "$broken" alpha
+mkdir -p "$broken/src/bad"
+printf '{}\n' >"$broken/src/bad/devcontainer-feature.json"
+set_behaviors '{"acme/features":"public","acme/features/alpha":"public"}'
+run_check "$broken"
+expect_status "malformed manifest: exits 64, never a false pass" 64
 
 # --- a new Feature needs no script change ----------------------------------------
 
 add_feature "$repo" gamma
 set_behaviors '{"acme/features":"public","acme/features/alpha":"public","acme/features/beta":"public","acme/features/gamma":"public"}'
 run_check "$repo"
-expect_status "added Feature: exits 0" zero
+expect_status "added Feature: exits 0" 0
 expect_count "added Feature: N+1 packages for N=3" 4
 expect_line "added Feature: appears in the output" "OK      acme/features/gamma is public"
 

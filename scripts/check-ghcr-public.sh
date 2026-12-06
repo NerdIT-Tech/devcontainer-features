@@ -27,14 +27,15 @@
 #   GHCR_URL                 The registry base URL (default: https://ghcr.io).
 #
 # Exit status: 0 when every package is public, 1 when any package is
-# private, 2 when no package is private but a check could not finish.
+# private, 2 when no package is private but a check could not finish, 64
+# when the arguments or a Feature manifest are invalid.
 #
 # --root DIR sets the repository root (default: current directory).
 set -euo pipefail
 
 usage() {
   sed -n '2,/^set -euo/{/^set -euo/d;s/^# \{0,1\}//;p}' "$0" >&2
-  exit 2
+  exit 64
 }
 
 root="."
@@ -59,13 +60,19 @@ base="${base%/}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-# packages: print every package name, the repository first.
-packages() {
-  local manifest
-  printf '%s\n' "$repo"
+# list_packages: set the names array to every package, the repository first.
+# Fail the script when a manifest has no id, so a bad manifest can't shorten
+# the list and turn a failed listing into a passing check.
+list_packages() {
+  local manifest id
+  names=("$repo")
   for manifest in "$root"/src/*/devcontainer-feature.json; do
     [ -f "$manifest" ] || continue
-    printf '%s/%s\n' "$repo" "$(jq -er '.id' "$manifest")"
+    if ! id="$(jq -er '.id' "$manifest")"; then
+      echo "::error::Cannot read the Feature id from $manifest"
+      exit 64
+    fi
+    names+=("$repo/$id")
   done
 }
 
@@ -126,9 +133,11 @@ check_package() {
   esac
 }
 
+names=()
+list_packages
 private=0
 unknown=0
-while IFS= read -r name; do
+for name in "${names[@]}"; do
   result="$(check_package "$name")"
   case "$result" in
     public) echo "OK      $owner/$name is public" ;;
@@ -141,7 +150,7 @@ while IFS= read -r name; do
       unknown=$((unknown + 1))
       ;;
   esac
-done < <(packages)
+done
 
 if [ "$private" -gt 0 ]; then
   echo "::error::$private GHCR package(s) are private. Make them public in the GitHub Packages web UI, then re-run this workflow."
