@@ -8,6 +8,12 @@ source dev-container-features-test-lib
 check "opencode binary exists" command -v opencode
 check "opencode binary is executable" test -x "$(command -v opencode)"
 check "opencode --version works" opencode --version
-check "major version is at least 2" sh -c 'major="$(opencode --version | cut -d. -f1)"; [ "$major" -ge 2 ]'
+major_version_at_least_2() {
+  local major
+  major="$(opencode --version | cut -d. -f1)"
+  [ "$major" -ge 2 ]
+}
+
+check "major version is at least 2" major_version_at_least_2
 
 reportResults

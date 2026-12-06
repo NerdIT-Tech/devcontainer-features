@@ -15,23 +15,72 @@ install_dir="$(mktemp -d)"
 
 VERSION="${VERSION:-latest}"
 
+# OpenCode 1 and OpenCode 2 ship separate installers. The 1 installer rejects
+# 2.x releases, so pick the installer from the major version being installed.
+INSTALLER_V1_URL="https://opencode.ai/install"
+INSTALLER_V2_URL="https://opencode.ai/v2/install"
+
+# Prints the installer URL for a major version.
+installer_url_for_major() {
+  local major="$1"
+  if [[ "$major" =~ ^[0-9]+$ ]] && [ "$major" -ge 2 ]; then
+    echo "$INSTALLER_V2_URL"
+  else
+    echo "$INSTALLER_V1_URL"
+  fi
+}
+
+# Prints the newest release version (without the leading "v") of a major
+# version. The GitHub API returns releases newest first, 100 per page, so this
+# reads page by page until it finds a match or runs out of pages.
+resolve_major() {
+  local major="$1" page=1 body match
+  while :; do
+    if ! body=$(curl -fsSL "https://api.github.com/repos/anomalyco/opencode/releases?per_page=100&page=${page}"); then
+      echo "Unable to read the OpenCode releases from GitHub (page ${page})" >&2
+      return 1
+    fi
+    if [ "$(jq 'length' <<<"$body")" -eq 0 ]; then
+      return 0
+    fi
+    match=$(jq -r --arg major "$major" \
+      '[.[] | .tag_name | select(startswith("v" + $major + "."))] | first // empty | sub("^v"; "")' \
+      <<<"$body")
+    if [ -n "$match" ]; then
+      echo "$match"
+      return 0
+    fi
+    page=$((page + 1))
+  done
+}
+
+# Runs an installer with HOME set to the temporary directory. An empty
+# requested version installs the newest release the installer offers.
+run_installer() {
+  local url="$1" requested="$2"
+  if [ -n "$requested" ]; then
+    HOME="$install_dir" bash -c 'curl -fsSL "$1" | VERSION="$2" bash -s -- --no-modify-path' _ "$url" "$requested"
+  else
+    HOME="$install_dir" bash -c 'unset VERSION; curl -fsSL "$1" | bash -s -- --no-modify-path' _ "$url"
+  fi
+}
+
 if [ "$VERSION" = "latest" ] || [ -z "$VERSION" ]; then
-  HOME="$install_dir" bash -c "unset VERSION; curl -fsSL https://opencode.ai/install | bash -s -- --no-modify-path"
+  # The 2 installer installs the newest release overall.
+  run_installer "$INSTALLER_V2_URL" ""
 else
   VERSION_INPUT="${VERSION#v}"
   if [[ "$VERSION_INPUT" =~ ^[0-9]+$ ]]; then
     MAJOR="$VERSION_INPUT"
-    RESOLVED_VERSION=$(curl -fsSL "https://api.github.com/repos/anomalyco/opencode/releases" \
-      | jq -r --arg major "$MAJOR" '.[] | .tag_name | select(startswith("v" + $major + ".")) | sub("^v"; "")' \
-      | head -n 1)
+    RESOLVED_VERSION=$(resolve_major "$MAJOR")
     if [ -z "$RESOLVED_VERSION" ]; then
-      echo "Unable to find latest release for major version v${MAJOR}" >&2
+      echo "Unable to find a release for major version v${MAJOR}" >&2
       exit 1
     fi
   else
     RESOLVED_VERSION="${VERSION_INPUT}"
   fi
-  HOME="$install_dir" bash -c "curl -fsSL https://opencode.ai/install | VERSION='$RESOLVED_VERSION' bash -s -- --no-modify-path"
+  run_installer "$(installer_url_for_major "${RESOLVED_VERSION%%.*}")" "$RESOLVED_VERSION"
 fi
 
 if [ -f "$install_dir/.opencode/bin/opencode" ]; then
