@@ -15,8 +15,20 @@ _Avoid_: API, public interface
 ## Software factory
 
 **Software factory**:
-The GitHub Actions workflows that run Claude agents on this repository to write specs, implement them, and review and fix pull requests. A person decides what to build and merges every pull request.
-_Avoid_: bot, automation, pipeline
+The GitHub Actions workflows that run Claude agents on this repository to write specs, implement them, and review and fix pull requests. A person decides what to build and merges every pull request. It consists of the Factory base, an optional Org layer, and one Repository config.
+_Avoid_: bot, automation, pipeline, sandcastle (the name of a library that the factory uses to run agents, not the factory itself)
+
+**Factory base**:
+The part of the software factory that is the same in every repository that runs it: its flows, roles, prompts, Spec templates, Stages, and the contract that a Repository config fulfills. It never names a repository, its components, or its domain.
+_Avoid_: core, framework, shared factory
+
+**Org layer**:
+The rules that every repository in one organization follows, which sit between the Factory base and each Repository config. It holds rules only, never config values or code. A Repository config can add rules and tighten the Org layer's rules, but never contradict them.
+_Avoid_: org config, org defaults, global rules
+
+**Repository config**:
+The layer that one repository adds on top of the Factory base: its protected paths, door rules, commit scopes, verify commands, extra Spec templates, and the text about its rules that the prompts include. It can add to the Factory base, but it never replaces a shared prompt or Spec template.
+_Avoid_: overrides, plugin, settings
 
 **Factory role**:
 One kind of agent that the factory runs, such as the specifier, implementer, reviewer, or addresser. Each has a prompt, a model, an effort level, and a spend limit.
