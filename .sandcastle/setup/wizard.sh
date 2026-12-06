@@ -240,6 +240,11 @@ app_field() {
   printf '%s\n' "$out"
 }
 
+# is_app_id VALUE succeeds when VALUE is a numeric GitHub App ID.
+is_app_id() {
+  [[ "$1" =~ ^[0-9]+$ ]]
+}
+
 LABELS_HINT="labels (npm ci --prefix .sandcastle && .sandcastle/node_modules/.bin/tsx .sandcastle/setup/labels.ts)"
 KEY_HINT="secret FACTORY_APP_PRIVATE_KEY in factory-publish (gh secret set FACTORY_APP_PRIVATE_KEY --env factory-publish < key.pem)"
 
@@ -317,7 +322,7 @@ while [[ -z "$FACTORY_APP_SLUG" ]]; do
 done
 set_var FACTORY_APP_SLUG "$FACTORY_APP_SLUG"
 FACTORY_APP_ID="$(app_field "$FACTORY_APP_SLUG" .id)"
-[[ "$FACTORY_APP_ID" =~ ^[0-9]+$ ]] || FACTORY_APP_ID=""
+is_app_id "$FACTORY_APP_ID" || FACTORY_APP_ID=""
 APP_OWNER="$(app_field "$FACTORY_APP_SLUG" .owner.login)"
 if [[ "$(app_field "$FACTORY_APP_SLUG" .owner.type)" == "Organization" ]]; then
   APP_SETTINGS="https://github.com/organizations/$APP_OWNER/settings/apps/$FACTORY_APP_SLUG"
@@ -356,8 +361,9 @@ if [[ -n "$FACTORY_APP_ID" ]]; then
   say "The App ID is $FACTORY_APP_ID."
 else
   open_url "$APP_SETTINGS"
-  until [[ "$FACTORY_APP_ID" =~ ^[0-9]+$ ]]; do
-    ask FACTORY_APP_ID "Paste the App ID (digits only) from the top of the App's settings page:"
+  until is_app_id "$FACTORY_APP_ID"; do
+    ask FACTORY_APP_ID "Paste the App ID from the top of the App's settings page:"
+    is_app_id "$FACTORY_APP_ID" || warn "The App ID must be digits only."
   done
 fi
 set_env_var "$PUBLISH_ENV" FACTORY_APP_ID "$FACTORY_APP_ID"
