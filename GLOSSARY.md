@@ -15,7 +15,7 @@ _Avoid_: API, public interface
 ## Software factory
 
 **Software factory**:
-The GitHub Actions workflows that run Claude agents on this repository to write specs, implement them, and review and fix pull requests. A person decides what to build and merges every pull request. It consists of the Factory base and one Repository config.
+The GitHub Actions workflows that run Claude agents on this repository to write specs, implement them, and review and fix pull requests. A person decides what to build and merges every pull request. It consists of the Factory base, an optional Org layer, and one Repository config.
 _Avoid_: bot, automation, pipeline, sandcastle (the name of a library that the factory uses to run agents, not the factory itself)
 
 **Factory base**:
