@@ -80,10 +80,19 @@ run = "bash scripts/test/check-ghcr-public.test.sh"
 description = "Sync shared volume-mount library to feature directories"
 run = '''
 set -eu
-cp lib/volume-mount.sh src/claude-cache/volume-mount.sh
-cp lib/volume-mount.sh src/go-cache/volume-mount.sh
-cp lib/volume-mount.sh src/opencode-data/volume-mount.sh
+for copy in src/*/volume-mount.sh; do
+  [ -e "$copy" ] || continue
+  cp lib/volume-mount.sh "$copy"
+done
 '''
+
+[tasks.check-lib-sync]
+description = "Check that every src/*/volume-mount.sh matches lib/volume-mount.sh"
+run = "bash scripts/check-lib-sync.sh"
+
+[tasks."test-check-lib-sync"]
+description = "Run the fixture-based tests for scripts/check-lib-sync.sh"
+run = "bash scripts/test/check-lib-sync.test.sh"
 
 [tasks.factory-install]
 description = "Install the software factory's npm dependencies when they are missing"
@@ -112,4 +121,4 @@ run = "bash .sandcastle/setup/wizard.sh"
 [tasks.check]
 description = "Run every static check CI runs on a pull request"
 # Every check goes in `depends`; they run in parallel.
-depends = ["validate", "shellcheck", "lint-yaml", "lint-actions", "test-discovery", "test-ghcr-check", "factory-typecheck", "factory-test"]
+depends = ["validate", "shellcheck", "lint-yaml", "lint-actions", "test-discovery", "test-ghcr-check", "check-lib-sync", "test-check-lib-sync", "factory-typecheck", "factory-test"]
