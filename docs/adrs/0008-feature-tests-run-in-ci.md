@@ -18,4 +18,4 @@ MUST NOT: Give an agent sandbox access to a Docker daemon.
 
 ## Verify
 
-    rg -n "docker" .sandcastle/shared/agent.ts .sandcastle/shared/permissions.ts && echo "CHECK: docker referenced in sandbox config" || echo "OK"
+    grep -n -i "docker" .sandcastle/shared/runner.ts .sandcastle/shared/permissions.ts .sandcastle/shared/real-host.ts; test $? -eq 1 && echo "OK" || echo "FAIL: docker referenced in the agent runner or sandbox config, or a file is missing"

@@ -89,4 +89,4 @@ You can also trigger a manual release via `workflow_dispatch` on the `Release de
 
 ## Architecture decisions
 
-See `docs/adrs/` for binding rules (R-FEAT-*, R-TEST-*, R-SHELL-*). Read these before editing `src/` or `test/`.
+See `docs/adrs/` for binding rules (R-FEAT-*, R-TEST-*, R-SHELL-*, R-CI-*, R-FACTORY-*). Before you edit `src/`, `test/`, `.sandcastle/`, `.mise.toml`, or `.github/workflows/`, read the ADRs whose `applies_to` globs match the files you change.
