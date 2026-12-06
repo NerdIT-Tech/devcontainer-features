@@ -30,6 +30,10 @@ _Avoid_: feature request, suggestion, ticket
 The body of an issue after the specifier expands it. A spec targets exactly one Feature, or the repository's tooling, and never several Features at once.
 _Avoid_: ticket, requirements document, feature request
 
+**Spec scope**:
+The behavior that a Spec's user stories, acceptance criteria, and testing decisions require. The Spec's "Out of scope" section is binding. The implementer builds the Spec scope and nothing more, and the reviewer reports anything beyond it.
+_Avoid_: requirements, boundary
+
 **Spec template**:
 The set and order of sections that a Spec has. A rule picks the template from the Candidate's labels. A bug gets a shorter template than other changes.
 _Avoid_: spec format, spec schema
