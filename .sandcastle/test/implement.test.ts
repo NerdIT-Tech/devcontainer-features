@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { STOP_SIGNALS } from "../implement/outcome.ts";
 import { LABELS } from "../shared/labels.ts";
+import { promptPath } from "../shared/prompt.ts";
 import { stageOf } from "../shared/lifecycle.ts";
 import { FakeHost, type Files } from "./fake-host.ts";
 import { fixtureConfig as config } from "./fixture-config.ts";
@@ -155,7 +156,7 @@ describe("the implement flow", () => {
   });
 
   it("names every stop signal in the implementer prompt", () => {
-    const prompt = readFileSync(new URL("../prompts/implementer.md", import.meta.url), "utf8");
+    const prompt = readFileSync(promptPath("implementer"), "utf8");
     for (const signal of Object.keys(STOP_SIGNALS)) assert.ok(prompt.includes(`<promise>${signal}</promise>`), signal);
   });
 

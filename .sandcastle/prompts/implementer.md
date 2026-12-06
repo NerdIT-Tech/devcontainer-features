@@ -38,7 +38,7 @@ documentation style.
   section is binding. Before you commit, trace each behavior, test, option,
   exit code, and error branch in your diff to a numbered user story, an
   acceptance criterion, or a "Testing decisions" case. If one traces to
-  nothing, delete it. A helpful extra is still a defect.
+  nothing, delete it. Delete helpful extras too.
 - Write tests only for the cases that "Testing decisions" and the acceptance
   criteria name. Don't add cases of your own.
 - Where the spec leaves a choice open between ways to meet an existing
