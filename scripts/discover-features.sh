@@ -11,7 +11,7 @@
 #       and a Feature with neither fails. With --changed, FILE lists changed
 #       paths, one per line; only Features touched under src/ or test/ are
 #       kept, unless a path lies elsewhere or FILE is empty (then all run).
-#       Software factory paths (.sandcastle/ and the factory-*.yml
+#       Software factory paths (.sandcastle/, .factory/, and the factory-*.yml
 #       workflows) touch no Feature, so a factory-only change runs none.
 #   scopes
 #       Print the allowed PR scopes, one per line: every Feature id, then
@@ -73,7 +73,7 @@ changed_scope() {
   while IFS= read -r path || [ -n "$path" ]; do
     case "$path" in
       "") ;;
-      .sandcastle/* | .github/workflows/factory-*.yml) factory=true ;;
+      .sandcastle/* | .factory/* | .github/workflows/factory-*.yml) factory=true ;;
       src/*/* | test/*/*)
         id="${path#*/}"
         ids+=("${id%%/*}")

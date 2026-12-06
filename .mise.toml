@@ -104,12 +104,12 @@ fi
 '''
 
 [tasks.factory-typecheck]
-description = "Typecheck the software factory (.sandcastle/)"
+description = "Typecheck the software factory (.sandcastle/ and .factory/)"
 depends = ["factory-install"]
 run = "npm run --prefix .sandcastle --silent typecheck"
 
 [tasks.factory-test]
-description = "Run the software factory's flow tests (.sandcastle/)"
+description = "Run the software factory's flow tests (.sandcastle/ and .factory/)"
 depends = ["factory-install"]
 run = "npm run --prefix .sandcastle --silent test"
 
