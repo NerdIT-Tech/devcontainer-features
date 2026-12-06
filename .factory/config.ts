@@ -1,14 +1,13 @@
 // This repository's config for the factory base: the only code that knows about
-// this repository. The base loads it from .factory/config.ts at run time and
-// reads it through the RepoConfig type from the base's contract entry point (.sandcastle/contract.ts).
-// config.test.ts tests it through the flows.
+// this repository. The base loads it from .factory/config.ts at run time. The
+// RepoConfig type comes from the base's contract entry point,
+// .sandcastle/contract.ts. config.test.ts tests the config through the flows.
 //
 // It knows the layout (one Feature per `src/<id>/`, its tests in `test/<id>/`)
 // but never names a Feature: it finds Feature ids from the paths and trees it
 // is given, so a new Feature needs no change here (ADR 0009).
 
-import type { DoorRule, RepoConfig, RevisionReader, ScopeResult, SpecCheckInput } from "../.sandcastle/contract.ts";
-import { sectionOf } from "../.sandcastle/contract.ts";
+import { sectionOf, type DoorRule, type RepoConfig, type RevisionReader, type ScopeResult, type SpecCheckInput } from "../.sandcastle/contract.ts";
 
 const MANIFEST = "devcontainer-feature.json";
 

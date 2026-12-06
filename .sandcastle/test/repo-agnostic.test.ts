@@ -1,7 +1,7 @@
 // The base must stay free of anything specific to the repository it runs in,
 // so that it can later move into a package that other repositories share.
-// Only the repository config (.factory/, outside the base) may name the repository, its components,
-// or its domain. This test derives those names at run time, so it doesn't
+// Only the repository config, which lives outside the base in .factory/, may
+// name the repository, its components, or its domain. This test derives those names at run time, so it doesn't
 // spell them itself.
 
 import assert from "node:assert/strict";

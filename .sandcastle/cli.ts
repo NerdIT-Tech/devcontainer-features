@@ -35,7 +35,7 @@ const outDir = (): string => {
 };
 const readJson = <T>(name: string): T => JSON.parse(readFileSync(join(outDir(), name), "utf8")) as T;
 const writeJson = (name: string, value: unknown): void => writeFileSync(join(outDir(), name), JSON.stringify(value, null, 2));
-const number = (name: string): number => {
+const positiveIntEnv = (name: string): number => {
   const value = Number(requireEnv(name));
   if (!Number.isInteger(value) || value <= 0) throw new Error(`${name} must be a positive integer`);
   return value;
@@ -53,8 +53,8 @@ const JOBS: Record<string, (context: Context) => Promise<void>> = {
     setOutput("email", AGENT_EMAIL);
   },
 
-  async "spec:fetch"({ host, config }: Context) {
-    const result = await specFetch(host, { issueNumber: number("ISSUE_NUMBER") });
+  async "spec:fetch"({ host }: Context) {
+    const result = await specFetch(host, { issueNumber: positiveIntEnv("ISSUE_NUMBER") });
     if (result.go) writeJson("issue.json", result.issue);
     else console.log(`Skipping: ${result.reason}.`);
     setOutput("go", String(result.go));
@@ -65,7 +65,7 @@ const JOBS: Record<string, (context: Context) => Promise<void>> = {
     writeJson("result.json", result);
   },
 
-  async "spec:apply"({ host, config }: Context) {
+  async "spec:apply"({ host }: Context) {
     const specBase = process.env["SPEC_BASE"];
     await specApply(host, {
       issue: readJson<Issue>("issue.json"),
@@ -74,8 +74,8 @@ const JOBS: Record<string, (context: Context) => Promise<void>> = {
     });
   },
 
-  async "spec:blocked"({ host, config }: Context) {
-    await specBlocked(host, { issueNumber: number("ISSUE_NUMBER"), runUrl: requireEnv("RUN_URL") });
+  async "spec:blocked"({ host }: Context) {
+    await specBlocked(host, { issueNumber: positiveIntEnv("ISSUE_NUMBER"), runUrl: requireEnv("RUN_URL") });
   },
 
   async "implement:claim"({ host, config }: Context) {
@@ -103,8 +103,8 @@ const JOBS: Record<string, (context: Context) => Promise<void>> = {
     await implementPublish(host, config, { issue, result: existsSync(bundle) ? result : { ...result, commits: 0 }, notes, runUrl: requireEnv("RUN_URL") });
   },
 
-  async "implement:recover"({ host, config }: Context) {
-    await implementRecover(host, { issueNumber: number("ISSUE_NUMBER"), runUrl: requireEnv("RUN_URL") });
+  async "implement:recover"({ host }: Context) {
+    await implementRecover(host, { issueNumber: positiveIntEnv("ISSUE_NUMBER"), runUrl: requireEnv("RUN_URL") });
   },
 
   async "implement:next"({ host, config }: Context) {
@@ -114,7 +114,7 @@ const JOBS: Record<string, (context: Context) => Promise<void>> = {
   async "review:prepare"({ host, config }: Context) {
     // Without the slug, the factory's own pull requests look like another bot's and go unreviewed.
     requireEnv("FACTORY_APP_SLUG");
-    const result = await reviewPrepare(host, config, { prNumber: number("PR_NUMBER") });
+    const result = await reviewPrepare(host, config, { prNumber: positiveIntEnv("PR_NUMBER") });
     if (!result.go) {
       console.log(`Skipping: ${result.reason}.`);
       setOutput("go", "false");
@@ -152,7 +152,7 @@ const JOBS: Record<string, (context: Context) => Promise<void>> = {
     if (!/^\d+$/.test(reviewRun)) throw new Error("REVIEW_RUN must be a run id");
     await gh(["run", "download", reviewRun, "--name", "review-result", "--dir", outDir()]);
     const artifact = { info: readJson<PrInfo>("pr.json"), review: ReviewSchema.parse(readJson<unknown>("review.json")) };
-    const result = await addressPrepare(host, config, { prNumber: number("PR_NUMBER"), artifact });
+    const result = await addressPrepare(host, config, { prNumber: positiveIntEnv("PR_NUMBER"), artifact });
     if (!result.go) {
       console.log(`Not addressing: ${result.reasons.join("; ")}.`);
       setOutput("go", "false");
@@ -183,7 +183,7 @@ const JOBS: Record<string, (context: Context) => Promise<void>> = {
   },
 
   async closeout({ host, config }: Context) {
-    console.log(await closeout(host, { prNumber: number("PR_NUMBER"), branch: requireEnv("PR_BRANCH"), merged: requireEnv("PR_MERGED") === "true" }));
+    console.log(await closeout(host, { prNumber: positiveIntEnv("PR_NUMBER"), branch: requireEnv("PR_BRANCH"), merged: requireEnv("PR_MERGED") === "true" }));
   },
 };
 

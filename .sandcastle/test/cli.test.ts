@@ -1,10 +1,10 @@
 // The command-line surface: `tsx .sandcastle/run.ts <job>` and the
 // `software-factory <job>` command must run the same jobs, and the package
-// manifest must export only the two entry points an adopter imports.
+// manifest must export only the entry points an adopter imports.
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
@@ -53,6 +53,23 @@ describe("an unknown job", () => {
     assert.match(fromRun.stderr, /unknown job "no-such-job"/);
     assert.match(fromBin.stderr, /unknown job "no-such-job"/);
     assert.deepEqual(listedJobs(fromBin), listedJobs(fromRun));
+  });
+
+  it("fails through the installed command the way an adopter runs it", () => {
+    // An adopter's `npm ci` links the command into node_modules/.bin. Build the
+    // same layout in a temporary directory, so the test needs no install.
+    const adopter = mkdtempSync(join(tmpdir(), "cli-adopter-"));
+    mkdirSync(join(adopter, "node_modules", ".bin"), { recursive: true });
+    const command = join(adopter, "node_modules", ".bin", "software-factory");
+    symlinkSync(join(base, BIN), command);
+    const result = spawnSync(process.execPath, [command, "no-such-job"], {
+      cwd: adopter,
+      encoding: "utf8",
+      env: { ...process.env, GITHUB_REPOSITORY: "owner/name" },
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /unknown job "no-such-job"/);
+    assert.deepEqual(listedJobs(result), listedJobs(run(RUN, ["no-such-job"])));
   });
 
   it("is reported before any job needs its environment", () => {
