@@ -76,6 +76,8 @@ export interface ReviewPost {
 export interface FactoryHost {
   /** The repository, as "owner/name". */
   readonly repository: string;
+  /** The slug of the GitHub App that pushes the factory's branches and opens its pull requests. */
+  readonly appSlug: string;
   readonly issues: {
     view(number: number): Promise<Issue>;
     /** Lists open issues that carry `label`. */

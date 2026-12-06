@@ -30,7 +30,7 @@ before(() => {
 
 after(() => rmSync(dir, { recursive: true, force: true }));
 
-const host = () => realHost({ repository: "owner/repo", dispatchRef: "main", cwd: dir });
+const host = () => realHost({ repository: "owner/repo", appSlug: "factory-app", dispatchRef: "main", cwd: dir });
 
 describe("the real host's git", () => {
   it("lists both sides of a rename as changed paths", async () => {

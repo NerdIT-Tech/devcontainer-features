@@ -64,6 +64,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          FACTORY_APP_SLUG: ${{ vars.FACTORY_APP_SLUG }}
           OUT_DIR: ${{ runner.temp }}/review
         run: .sandcastle/node_modules/.bin/tsx .sandcastle/run.ts review:prepare
 

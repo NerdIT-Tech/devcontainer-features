@@ -19,15 +19,31 @@ export interface ReviewCandidate {
   readonly baseRepository: string;
   readonly draft: boolean;
   readonly author: string;
+  /** The factory App's slug. */
+  readonly appSlug: string;
+}
+
+/**
+ * Reports whether `author` is the factory's own App. `gh` names an App
+ * `app/<slug>`, and the REST API names it `<slug>[bot]`.
+ */
+export function isFactoryApp(author: string, appSlug: string): boolean {
+  return appSlug !== "" && (author === `app/${appSlug}` || author === `${appSlug}[bot]`);
+}
+
+/** Reports whether `author` is an App or a bot account, by either naming. */
+function isBot(author: string): boolean {
+  return author.startsWith("app/") || author.endsWith("[bot]");
 }
 
 /**
  * Decides whether to review a pull request. A fork can't read the agent
- * secret, a draft isn't ready, and a dependency bot's change has no author to
- * address.
+ * secret, a draft isn't ready, and another App's change (a dependency bot's)
+ * has no author to address. The factory's own App is the exception.
  */
 export function shouldReview(candidate: ReviewCandidate): boolean {
-  return !candidate.draft && candidate.headRepository === candidate.baseRepository && !/\[bot\]$/.test(candidate.author);
+  const author = candidate.author;
+  return !candidate.draft && candidate.headRepository === candidate.baseRepository && (!isBot(author) || isFactoryApp(author, candidate.appSlug));
 }
 
 export interface PrSummary {

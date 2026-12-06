@@ -290,14 +290,31 @@ describe("the repository config's paths and scopes, through the implement flow",
       const pr = host.prForBranch(`agent/issue-${number}`);
       assert.ok(pr !== undefined);
       assert.match(pr.body, /human review/);
-      // `gh` reports an App's pull request as `app/<slug>`; the fake host's `[bot]` login would skip the review.
-      pr.author = "app/factory-app";
       pr.checks = [{ name: "check", workflow: config.reviewChecks.workflows[0] ?? "", bucket: "pass", link: "https://example.invalid/c/1" }];
       host.script("reviewer", verdict("two-way"));
       await runReview(host, config, pr.number);
       assert.ok(isOneWay(host, pr.number));
     });
   }
+
+  for (const login of ["app/dependabot", "dependabot[bot]"]) {
+    it(`skips the review of a pull request from another App (${login})`, async () => {
+      const host = new FakeHost();
+      host.baseTree = baseTree();
+      const pr = host.addPr({ title: "chore(deps): bump x", body: "", branch: "dependabot/x", author: login });
+      await runReview(host, config, pr);
+      assert.deepEqual(host.agentCalls, []);
+    });
+  }
+
+  it("reviews the factory App's pull request when gh names it `app/<slug>`", async () => {
+    const host = new FakeHost();
+    const pr = agentPr(host, { "docs/guide.md": "better\n" }, "docs(docs): improve the guide");
+    host.pr(pr).author = `app/${host.appSlug}`;
+    host.script("reviewer", verdict("two-way"));
+    await runReview(host, config, pr);
+    assert.equal(host.pr(pr).reviews.length, 1);
+  });
 
   it("keeps a plain docs change out of human review", async () => {
     const host = new FakeHost();

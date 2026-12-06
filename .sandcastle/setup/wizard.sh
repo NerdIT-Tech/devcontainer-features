@@ -312,6 +312,7 @@ FACTORY_APP_SLUG=""
 while [[ -z "$FACTORY_APP_SLUG" ]]; do
   ask FACTORY_APP_SLUG "The App's slug (the last part of https://github.com/apps/<slug>):"
 done
+set_var FACTORY_APP_SLUG "$FACTORY_APP_SLUG"
 FACTORY_APP_ID="$(app_field "$FACTORY_APP_SLUG" .id)"
 APP_OWNER="$(app_field "$FACTORY_APP_SLUG" .owner.login)"
 if [[ "$(app_field "$FACTORY_APP_SLUG" .owner.type)" == "Organization" ]]; then

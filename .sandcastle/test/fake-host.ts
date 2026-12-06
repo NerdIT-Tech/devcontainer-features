@@ -51,9 +51,11 @@ export type AgentReply = string | object;
 export type AgentHandler = (request: AgentRequest, host: FakeHost) => AgentReply | Promise<AgentReply>;
 
 const REPOSITORY = "owner/repo";
+const APP_SLUG = "factory-app";
 
 export class FakeHost implements FactoryHost {
   readonly repository = REPOSITORY;
+  readonly appSlug = APP_SLUG;
   readonly issueStore = new Map<number, FakeIssue>();
   readonly prStore = new Map<number, FakePr>();
   readonly branches = new Map<string, Commit[]>();
@@ -224,7 +226,7 @@ export class FakeHost implements FactoryHost {
       if (!this.pushes.some((push) => push.branch === head)) {
         throw new Error(`branch ${head} was never pushed`);
       }
-      const number = this.addPr({ title, body, branch: head, author: "factory-app[bot]" });
+      const number = this.addPr({ title, body, branch: head, author: `${APP_SLUG}[bot]` });
       this.pr(number).base = base;
     },
   };

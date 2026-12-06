@@ -16,6 +16,8 @@ import { editArgs, type Edit } from "./lifecycle.ts";
 export interface RealHostOptions {
   /** "owner/name". */
   readonly repository: string;
+  /** The factory GitHub App's slug, which tells its pull requests from other bots'. */
+  readonly appSlug: string;
   /** The GitHub App token that pushes and opens pull requests. Only publish jobs hold it. */
   readonly pushToken?: string;
   /** The ref that dispatched workflows run on. */
@@ -115,6 +117,7 @@ export function realHost(options: RealHostOptions): FactoryHost {
 
   return {
     repository,
+    appSlug: options.appSlug,
     issues: {
       view: async (number) => parseIssue(JSON.parse((await gh(["issue", "view", String(number), "--json", ISSUE_FIELDS])).stdout)),
       list: async (label) => {

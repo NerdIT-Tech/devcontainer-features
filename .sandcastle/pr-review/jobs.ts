@@ -52,7 +52,7 @@ export interface ReviewArtifact {
 export async function reviewPrepare(host: FactoryHost, config: RepoConfig, input: { readonly prNumber: number }): Promise<PrepareResult> {
   const number = input.prNumber;
   const view = await host.prs.view(number);
-  if (!shouldReview({ headRepository: view.headRepository, baseRepository: host.repository, draft: view.draft, author: view.author })) {
+  if (!shouldReview({ headRepository: view.headRepository, baseRepository: host.repository, draft: view.draft, author: view.author, appSlug: host.appSlug })) {
     return { go: false, reason: `pull request #${number} is a draft, a fork, or a bot's` };
   }
   const reviews = await host.prs.reviewBodies(number);

@@ -25,6 +25,7 @@ import { specAgent, specApply, specBlocked, specFetch, type SpecResult } from ".
 
 const host = realHost({
   repository: requireEnv("GITHUB_REPOSITORY"),
+  appSlug: process.env["FACTORY_APP_SLUG"] ?? "",
   dispatchRef: config.defaultBranch,
   ...(process.env["APP_TOKEN"] === undefined ? {} : { pushToken: process.env["APP_TOKEN"] }),
 });
@@ -113,6 +114,8 @@ const JOBS: Record<string, () => Promise<void>> = {
   },
 
   async "review:prepare"() {
+    // Without the slug, the factory's own pull requests look like another bot's and go unreviewed.
+    requireEnv("FACTORY_APP_SLUG");
     const result = await reviewPrepare(host, config, { prNumber: number("PR_NUMBER") });
     if (!result.go) {
       console.log(`Skipping: ${result.reason}.`);
