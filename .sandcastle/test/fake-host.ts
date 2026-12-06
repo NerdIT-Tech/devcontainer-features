@@ -246,6 +246,9 @@ export class FakeHost implements FactoryHost {
         return [...new Set(names)].sort();
       },
     }),
+    commitFiles: async (branch, message, files) => {
+      this.commit(branch, message, files);
+    },
     squash: async (base, ref, message) => {
       const kept = (this.branches.get(ref) ?? []).length - this.commitsBetween(base, ref).length;
       const commits = this.branches.get(ref) ?? [];

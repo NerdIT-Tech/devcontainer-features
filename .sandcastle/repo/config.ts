@@ -163,6 +163,31 @@ const publishedSurface: DoorRule = async ({ base, head, paths }) => {
   return reasons.length === 0 ? undefined : { door: "one-way", reason: reasons.join(". ") };
 };
 
+// ----- Scaffold (R-FEAT-001) ---------------------------------------------------
+
+/**
+ * A new Feature needs `version.txt` and `CHANGELOG.md` (R-FEAT-001), but they
+ * are never-edit paths, so the implement publish job writes them: the
+ * version from the manifest, and an empty changelog for release-please.
+ */
+const scaffold: RepoConfig["scaffold"] = async ({ base, head, paths }) => {
+  const existing = await featuresAt(base);
+  const files: Record<string, string> = {};
+  for (const id of featuresIn(paths, ["src"]).filter((name) => !existing.includes(name))) {
+    const text = await head.readFile(`src/${id}/${MANIFEST}`);
+    if (text === undefined) continue;
+    const parsed: unknown = JSON.parse(text);
+    const version = isRecord(parsed) && typeof parsed["version"] === "string" ? parsed["version"] : undefined;
+    if (version !== undefined && (await head.readFile(`src/${id}/version.txt`)) === undefined) {
+      files[`src/${id}/version.txt`] = `${version}\n`;
+    }
+    if ((await head.readFile(`src/${id}/CHANGELOG.md`)) === undefined) {
+      files[`src/${id}/CHANGELOG.md`] = "# Changelog\n";
+    }
+  }
+  return files;
+};
+
 // ----- Spec rules (stories 7 and 9-11 in #69) ---------------------------------
 
 /** The fixed scopes are not Features; every other scope is a Feature id. */
@@ -186,6 +211,10 @@ async function extraProblems(input: SpecCheckInput): Promise<string[]> {
   const { scope, files, spec } = input;
   if (!isFeatureScope(scope)) return [];
   const problems: string[] = [];
+  const releaseFiles = files.filter((path) => /^src\/[^/]+\/(?:version\.txt|CHANGELOG\.md)$/.test(path));
+  if (releaseFiles.length > 0) {
+    problems.push(`the "## Files" section lists ${releaseFiles.join(", ")}, which agents never write: release-please updates them, and the implement publish job adds them for a new Feature (R-FEAT-001)`);
+  }
   if (files.some((path) => path.startsWith(`src/${scope}/`)) && !files.some((path) => path.startsWith(`test/${scope}/`))) {
     problems.push(`the "## Files" section changes src/${scope}/ but lists nothing under test/${scope}/, and no Feature change ships without tests`);
   }
@@ -216,6 +245,7 @@ const promptContext: RepoConfig["promptContext"] = {
   testing: [
     "Each Feature lives in `src/<id>/`, and its tests live in `test/<id>/`: a standalone `test.sh`, or a `scenarios.json` with its scripts for Features with volumes or lifecycle hooks (ADR 0004).",
     "A change to a Feature's source also changes or adds its tests.",
+    "A new Feature's `version.txt` and `CHANGELOG.md` come from the implement publish job after you finish, so never create them (R-FEAT-001).",
     "Never run Docker or `devcontainer features test`: CI runs the Feature tests in the `test-features` job (ADR 0008). Run `mise run check` instead.",
   ].join(" "),
   breaking: [
@@ -230,7 +260,9 @@ const promptContext: RepoConfig["promptContext"] = {
     "A Spec targets exactly one Feature (scope: its `id`) or the repository's tooling (scope: `ci`, `docs`, `deps`, `devcontainer`, or `release`), never several Features; split a wider change into one Spec per Feature.",
     "A Spec that changes `src/<id>/` also lists `test/<id>/` in `## Files`.",
     "A Spec for a new Feature also has these sections: `## Test kind` (standalone or scenario, with the reason), `## onCreate.sh` (yes or no, with the reason, per R-FEAT-002),",
-    "and `## Release-please entry` (the entry it adds to `.release-please-config.json`, which `## Files` lists). Never list `version.txt`, `CHANGELOG.md`, or `.github/workflows/` files: release-please and people own them.",
+    "and `## Release-please entry` (the entry it adds to `.release-please-config.json`, which `## Files` lists).",
+    "Never list `version.txt`, `CHANGELOG.md`, or `.github/workflows/` files: release-please and people own them.",
+    "For a new Feature, the implement publish job adds `version.txt` (from the manifest's `version`) and `CHANGELOG.md` after the implementer finishes, so the implementer never creates them.",
   ].join(" "),
 };
 
@@ -255,6 +287,7 @@ export const config: RepoConfig = {
     ],
   },
   doorRules: [newFeature, publishedSurface],
+  scaffold,
   verifyCommands: ["mise run check"],
   prScope,
   commitTypes: [

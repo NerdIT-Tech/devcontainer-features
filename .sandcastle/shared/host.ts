@@ -112,6 +112,8 @@ export interface FactoryHost {
     commitMessages(base: string, head: string): Promise<string[]>;
     mergeBase(a: string, b: string): Promise<string>;
     revision(ref: string): RevisionReader;
+    /** Adds one commit to local `branch` that writes `files` (path to content) on top of its tree. */
+    commitFiles(branch: string, message: string, files: Readonly<Record<string, string>>): Promise<void>;
     /** Replaces the commits in `base..ref` with one commit that has `message` and the same tree. */
     squash(base: string, ref: string, message: string): Promise<void>;
     /** Pushes `localRef` to `branch` on the remote with the push credential. */

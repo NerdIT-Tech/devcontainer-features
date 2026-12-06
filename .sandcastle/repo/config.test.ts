@@ -283,6 +283,42 @@ describe("the repository config's paths and scopes, through the implement flow",
     });
   }
 
+  const NEW_FEATURE_RUN = {
+    [`src/gizmo/${MANIFEST}`]: manifest({ id: "gizmo", version: "0.1.0", mounts: [] }),
+    "src/gizmo/install.sh": INSTALL,
+    "test/gizmo/test.sh": "#!/usr/bin/env bash\n",
+    ".release-please-config.json": "{}",
+  };
+
+  it("adds a new Feature's version.txt and CHANGELOG.md itself before it opens the pull request", async () => {
+    const host = new FakeHost();
+    const number = queued(host, NEW_FEATURE_RUN);
+    await runImplement(host, config, start);
+    const pr = host.prForBranch(`agent/issue-${number}`);
+    assert.ok(pr !== undefined);
+    const head = host.git.revision((await host.prs.view(pr.number)).headSha);
+    assert.equal(await head.readFile("src/gizmo/version.txt"), "0.1.0\n");
+    assert.match((await head.readFile("src/gizmo/CHANGELOG.md")) ?? "", /^# Changelog/);
+    assert.equal(await head.readFile(`src/gizmo/${MANIFEST}`), NEW_FEATURE_RUN[`src/gizmo/${MANIFEST}`]);
+  });
+
+  it("adds no files to a change to an existing Feature", async () => {
+    const host = new FakeHost();
+    const number = queued(host, { "src/widget-cache/install.sh": "x", "test/widget-cache/test.sh": "y" });
+    await runImplement(host, config, start);
+    const view = await host.prs.view(host.prForBranch(`agent/issue-${number}`)?.number ?? 0);
+    assert.equal(view.commits.length, 1);
+    assert.equal(await host.git.revision(view.headSha).readFile("src/widget-cache/CHANGELOG.md"), undefined);
+  });
+
+  it("still blocks the push when the agent writes a new Feature's version.txt itself", async () => {
+    const host = new FakeHost();
+    const number = queued(host, { ...NEW_FEATURE_RUN, "src/gizmo/version.txt": "0.1.0\n" });
+    await runImplement(host, config, start);
+    assert.deepEqual(host.pushes, []);
+    assert.equal(stageOf(host.issue(number).labels), "Blocked");
+  });
+
   it("blocks the push when the run renames a never-edit path away", async () => {
     const host = new FakeHost();
     const number = queued(host, { "src/widget-cache/version.txt": null, "src/widget-cache/VERSION": "1.0.0\n", "test/widget-cache/test.sh": "y" });
@@ -442,6 +478,14 @@ describe("the repository config's spec rules, through the spec flow", () => {
       const issue = await specify(specFor("gizmo", NEW_FEATURE_FILES, sections));
       assert.equal(stageOf(issue.labels), "Respeccing");
       assert.match(issue.comments.at(-1) ?? "", new RegExp(`## ${escapeRegExp(heading)}`));
+    });
+  }
+
+  for (const file of ["src/gizmo/version.txt", "src/gizmo/CHANGELOG.md"]) {
+    it(`rejects a new-Feature spec that lists ${file}, which the publish job adds`, async () => {
+      const issue = await specify(specFor("gizmo", [...NEW_FEATURE_FILES, file], NEW_FEATURE_SECTIONS));
+      assert.equal(stageOf(issue.labels), "Respeccing");
+      assert.match(issue.comments.at(-1) ?? "", new RegExp(escapeRegExp(file)));
     });
   }
 

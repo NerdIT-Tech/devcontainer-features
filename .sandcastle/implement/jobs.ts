@@ -144,6 +144,14 @@ export async function implementPublish(
   if (type === undefined) {
     throw new Error(`issue #${issue.number} maps to no commit type, which the preflight check should have refused`);
   }
+  const scaffold = await config.scaffold({
+    base: host.git.revision(`origin/${config.defaultBranch}`),
+    head: host.git.revision(branch),
+    paths: await host.git.changedPaths(`origin/${config.defaultBranch}`, branch),
+  });
+  if (Object.keys(scaffold).length > 0) {
+    await host.git.commitFiles(branch, `chore(${scope}): add ${Object.keys(scaffold).sort().join(", ")}`, scaffold);
+  }
   const review = humanReview ? "This change touches paths that need human review.\n\n" : "";
   await host.git.push(branch, branch);
   await host.prs.create({

@@ -41,6 +41,16 @@ describe("the real host's git", () => {
     assert.deepEqual((await host().git.changedPaths("main", "rename")).sort(), ["pkg/a/VERSION", "pkg/a/version"]);
   });
 
+  it("commits files onto a branch without touching the working tree", async () => {
+    run("branch", "scaffold", "main");
+    await host().git.commitFiles("scaffold", "chore(a): add files", { "pkg/b/VERSION": "0.1.0\n", "pkg/a/main.txt": "v2\n" });
+    assert.equal(run("show", "scaffold:pkg/b/VERSION"), "0.1.0");
+    assert.equal(run("show", "scaffold:pkg/a/main.txt"), "v2");
+    assert.equal(run("show", "scaffold:pkg/a/VERSION").startsWith("1.0.0"), true);
+    assert.equal(run("log", "-1", "--format=%an %s", "scaffold"), "software-factory chore(a): add files");
+    assert.equal(run("status", "--porcelain"), "");
+  });
+
   it("squashes a branch's new commits into one, with the same tree", async () => {
     run("checkout", "-q", "-b", "squash", "main");
     for (const name of ["one", "two"]) {

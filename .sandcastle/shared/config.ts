@@ -56,6 +56,15 @@ export interface RepoConfig {
   readonly tiers: PathTiers;
   /** Deterministic door rules. Any rule that answers one-way makes the pull request one-way. */
   readonly doorRules: readonly DoorRule[];
+  /**
+   * Files that the implement publish job, which runs no model, adds to the
+   * agent's branch in one extra commit before it pushes: bookkeeping that the
+   * repository needs but that agents never write, such as release files for
+   * a new component. The never-edit check runs on the agent's own diff first,
+   * so an agent that writes one of these files is still refused. Returns an
+   * empty object when nothing needs adding.
+   */
+  scaffold(input: DoorRuleInput): Promise<Readonly<Record<string, string>>> | Readonly<Record<string, string>>;
   /** The commands an agent runs before it finishes. */
   readonly verifyCommands: readonly string[];
   /** Maps changed paths to one Conventional Commit scope, or explains why it can't. */

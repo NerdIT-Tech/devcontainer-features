@@ -2,6 +2,9 @@
 // Each workflow job builds one with the credentials it holds. A job that holds
 // no push credential gets a host whose push and create calls throw.
 
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Output, claudeCode, run } from "@ai-hero/sandcastle";
 import { noSandbox } from "@ai-hero/sandcastle/sandboxes/no-sandbox";
 import type { ZodType, ZodTypeDef } from "zod";
@@ -207,6 +210,24 @@ export function realHost(options: RealHostOptions): FactoryHost {
           .filter((message) => message !== ""),
       mergeBase: async (a, b) => (await git(["merge-base", a, b])).stdout.trim(),
       revision,
+      commitFiles: async (branch, message, files) => {
+        // A private index builds the tree, so the working tree and the real index stay as they are.
+        const dir = mkdtempSync(join(tmpdir(), "factory-index-"));
+        const env = { GIT_INDEX_FILE: join(dir, "index") };
+        try {
+          const parent = (await git(["rev-parse", `refs/heads/${branch}^{commit}`])).stdout.trim();
+          await git(["read-tree", parent], { env });
+          for (const [path, content] of Object.entries(files)) {
+            const blob = (await git(["hash-object", "-w", "--stdin"], { input: content })).stdout.trim();
+            await git(["update-index", "--add", "--cacheinfo", `100644,${blob},${path}`], { env });
+          }
+          const tree = (await git(["write-tree"], { env })).stdout.trim();
+          const commit = (await git(["commit-tree", tree, "-p", parent, "-F", "-"], { input: message, env: AGENT_IDENTITY })).stdout.trim();
+          await git(["update-ref", `refs/heads/${branch}`, commit, parent]);
+        } finally {
+          rmSync(dir, { recursive: true, force: true });
+        }
+      },
       squash: async (base, ref, message) => {
         const tree = (await git(["rev-parse", `refs/heads/${ref}^{tree}`])).stdout.trim();
         const parent = (await git(["rev-parse", `${base}^{commit}`])).stdout.trim();

@@ -40,6 +40,7 @@ export const fixtureConfig: RepoConfig = {
     humanReview: ["config/", "RULES.md"],
   },
   doorRules: [renamedComponent],
+  scaffold: () => ({}),
   verifyCommands: ["make check"],
   prScope,
   commitTypes: [
