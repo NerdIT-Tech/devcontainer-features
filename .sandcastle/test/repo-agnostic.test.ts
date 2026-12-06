@@ -63,6 +63,19 @@ function forbidden(): { term: string; pattern: RegExp }[] {
   ];
 }
 
+/**
+ * The one place the base may name the owner: the package name, in the manifest
+ * and its lockfile entry. The package name `@<owner>/software-factory` is the
+ * public identity that adopters install, so it can't avoid the owner. This
+ * removes only that `"name"` field before the scan, so every other mention in
+ * those two files still fails the check.
+ */
+const PACKAGE_FILES = new Set([join(base, "package.json"), join(base, "package-lock.json")]);
+function withoutPackageName(path: string, text: string): string {
+  if (!PACKAGE_FILES.has(path)) return text;
+  return text.replace(/"name": "@[^/"]+\/software-factory"/g, '"name": ""');
+}
+
 describe("the factory base", () => {
   it("finds component ids to check against", () => {
     assert.ok(componentIds().length > 0, "expected at least one directory under src/");
@@ -76,7 +89,7 @@ describe("the factory base", () => {
     const terms = forbidden();
     const workflows = Object.values(WORKFLOW_FILES).map((name) => join(root, ".github", "workflows", name));
     const hits = [...walk(base), ...workflows].flatMap((path) => {
-      const text = readFileSync(path, "utf8");
+      const text = withoutPackageName(path, readFileSync(path, "utf8"));
       return terms.filter(({ pattern }) => pattern.test(text)).map(({ term }) => `${relative(root, path)}: ${term}`);
     });
     assert.deepEqual(hits, []);

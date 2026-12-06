@@ -18,6 +18,14 @@ _Avoid_: API, public interface
 The GitHub Actions workflows that run Claude agents on this repository to write specs, implement them, and review and fix pull requests. A person decides what to build and merges every pull request.
 _Avoid_: bot, automation, pipeline
 
+**Factory base**:
+Everything under `.sandcastle/`: the jobs, shared code, prompts, and tests that every repository running the factory shares. It is the package `@nerdit-tech/software-factory`, and it names no repository.
+_Avoid_: engine, framework
+
+**Repository config**:
+The `.factory/` directory, which holds the one repository's settings for the factory base: tiers, door rules, commands, and prompt context. It imports from the base only through the contract and testing entry points.
+_Avoid_: settings, factory config
+
 **Factory role**:
 One kind of agent that the factory runs, such as the specifier, implementer, reviewer, or addresser. Each has a prompt, a model, an effort level, and a spend limit.
 _Avoid_: agent (reserve for the running process), persona
