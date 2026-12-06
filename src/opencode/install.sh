@@ -32,22 +32,24 @@ installer_url_for_major() {
 
 # Prints the newest release version (without the leading "v") of a major
 # version. The GitHub API returns releases newest first, 100 per page, so this
-# reads page by page until it finds a match or runs out of pages.
+# reads page by page until it finds a match or a page holds fewer than 100
+# releases (the last page).
 resolve_major() {
-  local major="$1" page=1 body match
+  local major="$1" page=1 body match count
   while :; do
     if ! body=$(curl -fsSL "https://api.github.com/repos/anomalyco/opencode/releases?per_page=100&page=${page}"); then
       echo "Unable to read the OpenCode releases from GitHub (page ${page})" >&2
       return 1
     fi
-    if [ "$(jq 'length' <<<"$body")" -eq 0 ]; then
-      return 0
-    fi
+    count=$(jq 'length' <<<"$body")
     match=$(jq -r --arg major "$major" \
       '[.[] | .tag_name | select(startswith("v" + $major + "."))] | first // empty | sub("^v"; "")' \
       <<<"$body")
     if [ -n "$match" ]; then
       echo "$match"
+      return 0
+    fi
+    if [ "$count" -lt 100 ]; then
       return 0
     fi
     page=$((page + 1))
@@ -58,11 +60,7 @@ resolve_major() {
 # requested version installs the newest release the installer offers.
 run_installer() {
   local url="$1" requested="$2"
-  if [ -n "$requested" ]; then
-    HOME="$install_dir" bash -c 'curl -fsSL "$1" | VERSION="$2" bash -s -- --no-modify-path' _ "$url" "$requested"
-  else
-    HOME="$install_dir" bash -c 'unset VERSION; curl -fsSL "$1" | bash -s -- --no-modify-path' _ "$url"
-  fi
+  HOME="$install_dir" bash -c 'if [ -n "$2" ]; then export VERSION="$2"; else unset VERSION; fi; curl -fsSL "$1" | bash -s -- --no-modify-path' _ "$url" "$requested"
 }
 
 if [ "$VERSION" = "latest" ] || [ -z "$VERSION" ]; then

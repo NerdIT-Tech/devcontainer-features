@@ -10,7 +10,7 @@ check "opencode binary is executable" test -x "$(command -v opencode)"
 check "opencode --version works" opencode --version
 major_version_at_least_2() {
   local major
-  major="$(opencode --version | cut -d. -f1)"
+  major="$(opencode --version | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 | cut -d. -f1)"
   [ "$major" -ge 2 ]
 }
 
