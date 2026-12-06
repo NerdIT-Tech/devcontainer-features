@@ -4,3 +4,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Wait a week before proposing a new release, so a compromised or
+    # yanked version has time to be caught upstream (zizmor dependabot-cooldown).
+    cooldown:
+      default-days: 7

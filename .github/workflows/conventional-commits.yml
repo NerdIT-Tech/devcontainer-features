@@ -7,6 +7,11 @@ on:
 permissions:
   contents: read
 
+# One check per PR: a newer edit or push supersedes the running one.
+concurrency:
+  group: conventional-commits-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   scopes:
     name: Find allowed scopes
