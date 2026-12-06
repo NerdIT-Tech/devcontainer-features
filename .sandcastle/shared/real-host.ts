@@ -244,6 +244,14 @@ export function realHost(options: RealHostOptions): FactoryHost {
       push: async (localRef, branch) => {
         await git(["push", "origin", `${localRef}:refs/heads/${branch}`], { env: authEnv(pushToken()) });
       },
+      importBundle: async (file, branch) => {
+        await git(["fetch", file, `+HEAD:refs/heads/${branch}`]);
+      },
+    },
+    artifacts: {
+      download: async (runId, name, dir) => {
+        await gh(["run", "download", runId, "--name", name, "--dir", dir]);
+      },
     },
     agent: {
       runForText: async (request, tag) => run({ ...common(request), output: Output.string({ tag }) }),
