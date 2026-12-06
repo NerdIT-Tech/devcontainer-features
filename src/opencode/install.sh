@@ -57,10 +57,17 @@ resolve_major() {
 }
 
 # Runs an installer with HOME set to the temporary directory. An empty
-# requested version installs the newest release the installer offers.
+# requested version clears VERSION, so the installer picks the newest release.
 run_installer() {
   local url="$1" requested="$2"
-  HOME="$install_dir" bash -c 'if [ -n "$2" ]; then export VERSION="$2"; else unset VERSION; fi; curl -fsSL "$1" | bash -s -- --no-modify-path' _ "$url" "$requested"
+  local -a run_env=(env)
+  if [ -n "$requested" ]; then
+    run_env+=(VERSION="$requested")
+  else
+    run_env+=(-u VERSION)
+  fi
+  run_env+=(HOME="$install_dir")
+  curl -fsSL "$url" | "${run_env[@]}" bash -s -- --no-modify-path
 }
 
 if [ "$VERSION" = "latest" ] || [ -z "$VERSION" ]; then
