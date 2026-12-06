@@ -1,7 +1,7 @@
-// Tests this repository's config through the flows (Seam 1). Each test runs a
-// flow end to end against the fake host, with the real repository config and a
-// fixture diff. The Feature ids are invented, so the tests don't depend on the
-// Features that exist today.
+// This repository's config, tested through the flows (Seam 1): each test runs a
+// flow end to end against the fake host with the real repository config and a
+// fixture diff. The Feature ids here are invented, so the tests never depend on
+// which Features the repository has today.
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
