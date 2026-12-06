@@ -3,7 +3,7 @@
 // through upload and download steps.
 
 import type { RepoConfig } from "../shared/config.ts";
-import { gate } from "../shared/gate.ts";
+import { startsFlow } from "../shared/lifecycle.ts";
 import { ADDRESS_REF, addressAgent, addressPrepare, addressPublish } from "../address-review/jobs.ts";
 import { reviewAgent, reviewPrepare, reviewPublish, type ReviewArtifact } from "../pr-review/jobs.ts";
 import { implementAgent, implementClaim, implementNext, implementPublish, implementRecover } from "../implement/jobs.ts";
@@ -14,7 +14,7 @@ const RUN_URL = "https://example.invalid/run/1";
 
 /** factory-implement.yml: gate, claim, agent, then publish or recover, then next. */
 export async function runImplement(host: FakeHost, config: RepoConfig, trigger: Omit<IssueTrigger, "issue">): Promise<void> {
-  if (!gate("implement", trigger.eventName, trigger.eventLabel)) return;
+  if (!startsFlow("implement", trigger.eventName, trigger.eventLabel)) return;
   const claimed = await implementClaim(host, config);
   if (claimed.picked) {
     let result;
@@ -40,7 +40,7 @@ export interface IssueTrigger {
 
 /** factory-spec.yml: gate, fetch, agent, then apply or blocked. */
 export async function runSpec(host: FakeHost, config: RepoConfig, trigger: IssueTrigger): Promise<void> {
-  if (!gate("spec", trigger.eventName, trigger.eventLabel)) return;
+  if (!startsFlow("spec", trigger.eventName, trigger.eventLabel)) return;
   const fetched = await specFetch(host, { issueNumber: trigger.issue });
   if (!fetched.go) return;
   let result;

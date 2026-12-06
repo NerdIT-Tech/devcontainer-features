@@ -57,17 +57,27 @@ export function judge(stdout: string, commitCount: number): Outcome {
   return { kind: "complete" };
 }
 
-/** Returns the lifecycle event that follows a run. A complete run is reported after the pull request opens. */
+type OutcomeOf<K extends Outcome["kind"]> = Extract<Outcome, { readonly kind: K }>;
+
+/**
+ * For each kind of outcome: the lifecycle event that follows the run, and
+ * the sentence that reports it on the issue. A complete run is reported
+ * after the pull request opens.
+ */
+const OUTCOMES: { readonly [K in Outcome["kind"]]: { readonly event: IssueEvent; describe(outcome: OutcomeOf<K>): string } } = {
+  complete: { event: "pr-opened", describe: () => "The implementer finished." },
+  stopped: { event: "stopped", describe: (outcome) => `The implementer stopped (${outcome.signal}: ${STOP_SIGNALS[outcome.signal]}). ${outcome.reason}` },
+  failed: { event: "run-failed", describe: (outcome) => `The implementer failed. ${outcome.reason}` },
+  // With no resume flow, a usage limit costs an attempt like any failure.
+  limit: { event: "run-failed", describe: (outcome) => `The implementer hit a usage limit, which counts as a failed run. ${outcome.reason}` },
+};
+
+/** Returns the lifecycle event that follows a run. */
 export function eventFor(outcome: Outcome): IssueEvent {
-  switch (outcome.kind) {
-    case "complete":
-      return "pr-opened";
-    case "stopped":
-      return "stopped";
-    case "failed":
-      return "run-failed";
-    case "limit":
-      // With no resume flow, a usage limit costs an attempt like any failure.
-      return "run-failed";
-  }
+  return OUTCOMES[outcome.kind].event;
+}
+
+/** Returns the sentence that reports a run on its issue. */
+export function describeOutcome(outcome: Outcome): string {
+  return (OUTCOMES[outcome.kind].describe as (value: Outcome) => string)(outcome);
 }

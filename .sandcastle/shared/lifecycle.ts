@@ -172,6 +172,10 @@ export function editArgs(edit: Edit): string[] {
 export const FLOWS = ["spec", "implement"] as const;
 export type Flow = (typeof FLOWS)[number];
 
+export function isFlow(value: string): value is Flow {
+  return (FLOWS as readonly string[]).includes(value);
+}
+
 /** The label whose addition starts each flow. */
 export const FLOW_TRIGGER: Record<Flow, string> = {
   spec: L.spec,
@@ -182,7 +186,8 @@ export const FLOW_TRIGGER: Record<Flow, string> = {
  * Reports whether a workflow event starts `flow`. A flow starts when someone
  * adds its label, or from a manual dispatch. The factory dispatches a flow
  * itself to retry, because a label edit made with the default workflow token
- * doesn't trigger a workflow.
+ * doesn't trigger a workflow. An empty label, as a workflow passes for an
+ * event with none, counts as none.
  */
 export function startsFlow(flow: Flow, eventName: string, eventLabel: string | undefined): boolean {
   if (eventName === "issues") {

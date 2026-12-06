@@ -18,7 +18,7 @@ import { agentRequest } from "../shared/runner.ts";
 import { WORKFLOW_FILES } from "../shared/workflows.ts";
 import { branchFor } from "./branch.ts";
 import { guardChanges } from "./guard.ts";
-import { ALL_SIGNALS, STOP_SIGNALS, eventFor, judge, type Outcome } from "./outcome.ts";
+import { ALL_SIGNALS, describeOutcome, eventFor, judge } from "./outcome.ts";
 import { commitTypeFor, prBody, prTitle } from "./pr-body.ts";
 import { pickable } from "./queue.ts";
 import { refusalFor } from "./refuse.ts";
@@ -91,19 +91,6 @@ export async function implementAgent(
   }
 }
 
-function describe(outcome: Outcome): string {
-  switch (outcome.kind) {
-    case "complete":
-      return "The implementer finished.";
-    case "stopped":
-      return `The implementer stopped (${outcome.signal}: ${STOP_SIGNALS[outcome.signal]}). ${outcome.reason}`;
-    case "failed":
-      return `The implementer failed. ${outcome.reason}`;
-    case "limit":
-      return `The implementer hit a usage limit, which counts as a failed run. ${outcome.reason}`;
-  }
-}
-
 /**
  * The publish job: judges the run, checks the real diff, and either opens the
  * pull request or reports why not. The agent's commits must already be on the
@@ -137,7 +124,7 @@ export async function implementPublish(
   if (outcome.kind !== "complete") {
     const planned = await applyEvent(host, issue.number, eventFor(outcome));
     const next = planned.to === "Recovering" ? " The factory retries once." : "";
-    await host.issues.comment(issue.number, `${describe(outcome)}${next}\n\nRun: ${input.runUrl}`);
+    await host.issues.comment(issue.number, `${describeOutcome(outcome)}${next}\n\nRun: ${input.runUrl}`);
     return;
   }
   const type = commitTypeFor(issue.labels, config);

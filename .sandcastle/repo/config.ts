@@ -268,6 +268,9 @@ const promptContext: RepoConfig["promptContext"] = {
 
 // ----- The config ---------------------------------------------------------------
 
+/** The person who owns every human-review path in .github/CODEOWNERS. */
+export const MAINTAINER = "@michaeldcanady";
+
 export const config: RepoConfig = {
   defaultBranch: "main",
   tiers: {

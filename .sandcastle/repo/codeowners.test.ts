@@ -8,9 +8,7 @@ import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ownerRules, ownershipDrift } from "../shared/codeowners.ts";
-import { config } from "./config.ts";
-
-const MAINTAINER = "@michaeldcanady";
+import { MAINTAINER, config } from "./config.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const source = readFileSync(join(root, ".github", "CODEOWNERS"), "utf8");

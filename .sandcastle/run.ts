@@ -16,10 +16,10 @@ import { reviewAgent, reviewPrepare, reviewPublish, type PrInfo } from "./pr-rev
 import { ReviewSchema } from "./pr-review/review-output.ts";
 import { config } from "./repo/config.ts";
 import { requireEnv, setOutput } from "./shared/env.ts";
-import { gate, isFlow } from "./shared/gate.ts";
 import { gh, git } from "./shared/gh.ts";
 import { AGENT_EMAIL, AGENT_NAME } from "./shared/identity.ts";
 import type { Issue } from "./shared/issue.ts";
+import { isFlow, startsFlow } from "./shared/lifecycle.ts";
 import { realHost } from "./shared/real-host.ts";
 import { specAgent, specApply, specBlocked, specFetch, type SpecResult } from "./spec/jobs.ts";
 
@@ -47,7 +47,7 @@ const JOBS: Record<string, () => Promise<void>> = {
   async gate() {
     const flow = requireEnv("FLOW");
     if (!isFlow(flow)) throw new Error(`FLOW must be spec or implement, not "${flow}"`);
-    setOutput("go", String(gate(flow, requireEnv("EVENT_NAME"), process.env["EVENT_LABEL"])));
+    setOutput("go", String(startsFlow(flow, requireEnv("EVENT_NAME"), process.env["EVENT_LABEL"])));
   },
 
   async identity() {
