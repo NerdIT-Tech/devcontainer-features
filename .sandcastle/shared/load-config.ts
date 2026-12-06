@@ -24,8 +24,8 @@ const REQUIRED_FIELDS = [
 ] as const satisfies readonly (keyof RepoConfig)[];
 
 /** Fails to compile if `RepoConfig` has a field that `REQUIRED_FIELDS` doesn't list. */
-const allFieldsListed: Exclude<keyof RepoConfig, (typeof REQUIRED_FIELDS)[number]> extends never ? true : never = true;
-void allFieldsListed;
+type AllFieldsListed = Exclude<keyof RepoConfig, (typeof REQUIRED_FIELDS)[number]> extends never ? true : never;
+export type { AllFieldsListed };
 
 /** Imports `<dir>/.factory/config.ts` and returns its `config` export. Throws an error that names the path when it can't. */
 export async function loadConfig(dir: string): Promise<RepoConfig> {

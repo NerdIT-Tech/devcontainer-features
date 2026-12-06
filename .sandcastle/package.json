@@ -5,7 +5,7 @@
   "bin": {
     "software-factory": "./bin/software-factory.mjs"
   },
-  "description": "The software factory: agent workflows that turn triaged issues into reviewed pull requests. Outside this directory, only .factory/ imports from it, and only through its entry points.",
+  "description": "The software factory: agent workflows that turn triaged issues into reviewed pull requests. Only .factory/ imports from it, through its entry points.",
   "exports": {
     "./contract": "./contract.ts",
     "./testing": "./testing.ts"
