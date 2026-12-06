@@ -27,18 +27,25 @@ function walk(directory: string): string[] {
   });
 }
 
-/** The repository's owner and name, from the origin remote or the Actions environment. */
+/**
+ * The repository's owner and name, from the Actions environment or the origin
+ * remote. Throws when neither names it, so the check never passes by skipping.
+ */
 function repositoryNames(): string[] {
   let slug = process.env["GITHUB_REPOSITORY"] ?? "";
   if (slug === "") {
     try {
-      const url = execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8" }).trim();
+      const url = execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
       slug = /[:/]([^/:]+\/[^/]+?)(?:\.git)?$/.exec(url)?.[1] ?? "";
     } catch {
       slug = "";
     }
   }
-  return slug.split("/").filter((part) => part !== "");
+  const names = slug.split("/").filter((part) => part !== "");
+  if (names.length !== 2) {
+    throw new Error("can't name the repository to check against: set GITHUB_REPOSITORY to owner/name, or add an origin remote");
+  }
+  return names;
 }
 
 /** The component ids: one per directory under src/. */
@@ -63,6 +70,10 @@ function forbidden(): { term: string; pattern: RegExp }[] {
 describe("the factory base", () => {
   it("finds component ids to check against", () => {
     assert.ok(componentIds().length > 0, "expected at least one directory under src/");
+  });
+
+  it("finds the repository's owner and name to check against", () => {
+    assert.equal(repositoryNames().length, 2);
   });
 
   it("names no repository, component, or domain outside repo/, nor in its workflows", () => {
