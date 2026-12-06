@@ -120,6 +120,12 @@ export interface FactoryHost {
     squash(base: string, ref: string, message: string): Promise<void>;
     /** Pushes `localRef` to `branch` on the remote with the push credential. */
     push(localRef: string, branch: string): Promise<void>;
+    /** Sets local `branch` to the commits that the git bundle `file` holds, and replaces any commits the branch already has. */
+    importBundle(file: string, branch: string): Promise<void>;
+  };
+  readonly artifacts: {
+    /** Downloads the artifact `name` that workflow run `runId` uploaded into directory `dir`. Throws when the run has no such artifact. */
+    download(runId: string, name: string, dir: string): Promise<void>;
   };
   readonly agent: {
     /** Runs the agent and returns the text inside `<tag>...</tag>` from its output. */

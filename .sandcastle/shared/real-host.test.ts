@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -64,5 +64,43 @@ describe("the real host's git", () => {
     assert.equal(run("rev-list", "--count", "main..squash"), "1");
     assert.equal(run("rev-parse", "squash^{tree}"), tree);
     assert.equal(run("log", "-1", "--format=%B", "squash"), "docs: add both\n\nAddress-Round: 1");
+  });
+
+  it("imports a bundle's commits into a local branch and replaces the commits the branch had", async () => {
+    run("checkout", "-q", "-b", "agent-work", "main");
+    write("pkg/a/built.txt", "built\n");
+    run("add", ".");
+    run("commit", "-q", "-m", "feat: build it");
+    const tip = run("rev-parse", "HEAD");
+    const bundle = join(dir, ".git", "branch.bundle");
+    run("bundle", "create", bundle, "main..HEAD");
+    run("checkout", "-q", "-b", "imported", "main");
+    write("pkg/a/other.txt", "other\n");
+    run("add", ".");
+    run("commit", "-q", "-m", "feat: another build");
+    run("checkout", "-q", "main");
+    await host().git.importBundle(bundle, "imported");
+    assert.equal(run("rev-parse", "imported"), tip);
+    assert.equal(run("rev-list", "--count", "main..imported"), "1");
+  });
+});
+
+describe("the real host's artifact download", () => {
+  it("runs `gh run download` for the named artifact of one run", async () => {
+    const bin = mkdtempSync(join(tmpdir(), "real-host-bin-"));
+    const log = join(bin, "args.txt");
+    writeFileSync(join(bin, "gh"), `#!/usr/bin/env bash\nprintf '%s\\n' "$@" > "${log}"\n`);
+    chmodSync(join(bin, "gh"), 0o755);
+    const path = process.env["PATH"];
+    process.env["PATH"] = `${bin}:${path ?? ""}`;
+    try {
+      await host().artifacts.download("123", "review-result", "/tmp/out");
+      assert.deepEqual(readFileSync(log, "utf8").trim().split("\n"), ["run", "download", "123", "--name", "review-result", "--dir", "/tmp/out"]);
+    } finally {
+      if (path === undefined) delete process.env["PATH"];
+      else process.env["PATH"] = path;
+      rmSync(bin, { recursive: true, force: true });
+    }
+    assert.equal(existsSync(bin), false);
   });
 });

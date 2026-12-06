@@ -5,6 +5,8 @@
 // files it writes (null deletes a file). A pull request's head sha names its
 // branch and commit count, so a revision of that sha reads the branch's tree.
 
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { ZodType } from "zod";
 import type { RevisionReader } from "../shared/config.ts";
 import type { AgentRequest, CheckResult, FactoryHost, PrView, ReviewPost } from "../shared/host.ts";
@@ -62,6 +64,13 @@ export class FakeHost implements FactoryHost {
   readonly dispatches: { workflow: string; inputs: Readonly<Record<string, string>> }[] = [];
   readonly pushes: { localRef: string; branch: string }[] = [];
   readonly agentCalls: AgentRequest[] = [];
+  /** The bundles that jobs imported, in order. */
+  readonly imports: { file: string; branch: string }[] = [];
+  /** The artifacts that jobs downloaded from another run, in order. */
+  readonly downloads: { runId: string; name: string }[] = [];
+  /** The files of each artifact that each workflow run uploaded, by run id and artifact name. */
+  private readonly uploaded = new Map<string, Map<string, Readonly<Record<string, string>>>>();
+  private runs = 0;
   /** Reviews GitHub rejects when they carry inline comments, as it does when a line misses the diff. */
   rejectInlineComments = false;
   baseTree: Record<string, string> = {};
@@ -135,6 +144,35 @@ export class FakeHost implements FactoryHost {
   /** Takes and returns the dispatches recorded so far. */
   takeDispatches(): { workflow: string; inputs: Readonly<Record<string, string>> }[] {
     return this.dispatches.splice(0);
+  }
+
+  /** Returns a new workflow run id. */
+  nextRunId(): string {
+    return String(++this.runs);
+  }
+
+  /** Records the files that a run's job uploaded as artifact `name`, as `actions/upload-artifact` does. */
+  uploadArtifact(runId: string, name: string, files: Readonly<Record<string, string>>): void {
+    const artifacts = this.uploaded.get(runId) ?? new Map<string, Readonly<Record<string, string>>>();
+    artifacts.set(name, files);
+    this.uploaded.set(runId, artifacts);
+  }
+
+  /** Returns the files of artifact `name` from the run `runId`, or undefined when the run uploaded none. */
+  uploadedArtifact(runId: string, name: string): Readonly<Record<string, string>> | undefined {
+    return this.uploaded.get(runId)?.get(name);
+  }
+
+  /**
+   * Writes the commits of local `branch` to the bundle `file` and removes the
+   * branch, as `git bundle create` in an agent job that ends. Writes nothing
+   * when the branch has no commits.
+   */
+  bundleCommits(branch: string, file: string): void {
+    const commits = this.branches.get(branch) ?? [];
+    if (commits.length === 0) return;
+    writeFileSync(file, JSON.stringify(commits));
+    this.branches.delete(branch);
   }
 
   // ----- Trees ------------------------------------------------------------
@@ -264,6 +302,20 @@ export class FakeHost implements FactoryHost {
         this.branches.set(branch, [...(this.branches.get(branch) ?? []), ...commits]);
         this.branches.delete(localRef);
       }
+    },
+    importBundle: async (file, branch) => {
+      this.imports.push({ file, branch });
+      this.branches.set(branch, JSON.parse(readFileSync(file, "utf8")) as Commit[]);
+    },
+  };
+
+  readonly artifacts: FactoryHost["artifacts"] = {
+    download: async (runId, name, dir) => {
+      this.downloads.push({ runId, name });
+      const files = this.uploadedArtifact(runId, name);
+      if (files === undefined) throw new Error(`run ${runId} has no artifact named ${name}`);
+      mkdirSync(dir, { recursive: true });
+      for (const [file, text] of Object.entries(files)) writeFileSync(join(dir, file), text);
     },
   };
 

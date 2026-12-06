@@ -4,7 +4,7 @@ import { branchFor } from "../shared/branch.ts";
 import { LABELS } from "../shared/labels.ts";
 import { FakeHost } from "./fake-host.ts";
 import { fixtureConfig as config } from "./fixture-config.ts";
-import { runReview } from "./harness.ts";
+import { runAddress, runReview } from "./harness.ts";
 
 type Door = "one-way" | "two-way";
 
@@ -154,5 +154,14 @@ describe("the review flow", () => {
     host.script("reviewer", verdict("two-way", { standards: 1 }));
     await runReview(host, config, pr);
     assert.match(host.pr(pr).reviews[0]?.body ?? "", /Fix thing 1/);
+  });
+
+  it("leaves no result for the address flow to download when the review job fails", async () => {
+    const host = new FakeHost();
+    const pr = agentPr(host, { "pkg/widget/main.txt": "v2" });
+    passingChecks(host, pr);
+    const run = await runReview(host, config, pr, { agent: "failure" });
+    assert.equal(host.pr(pr).reviews.length, 0);
+    await assert.rejects(runAddress(host, config, { pr, reviewRun: run }), /no artifact named review-result/);
   });
 });

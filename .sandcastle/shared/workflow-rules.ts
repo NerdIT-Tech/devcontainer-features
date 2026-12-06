@@ -101,3 +101,54 @@ export function checkSecretEnvironments(file: string, source: string): Violation
 export function labelLiteralsIn(text: string): string[] {
   return Object.values(LABELS).filter((label) => text.includes(label));
 }
+
+/** What one job of a workflow file declares about its place in the flow. */
+export interface JobShape {
+  /** The jobs in `needs`, sorted. */
+  readonly needs: readonly string[];
+  /** The names of the artifacts the job uploads, sorted. */
+  readonly uploads: readonly string[];
+  /** The names of the artifacts the job downloads, sorted. A `pattern` stands for every artifact that the file uploads and the pattern matches. */
+  readonly downloads: readonly string[];
+  /** The `run.ts` jobs that the job's steps run, in order. */
+  readonly runs: readonly string[];
+}
+
+const asList = (value: unknown): string[] => (typeof value === "string" ? [value] : Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : []);
+
+/** Returns each job's shape in one workflow file's source text, by job name. */
+export function workflowShape(source: string): Record<string, JobShape> {
+  const document: unknown = parse(source);
+  if (!isRecord(document) || !isRecord(document["jobs"])) {
+    return {};
+  }
+  const jobs = Object.entries(document["jobs"]).map(([name, job]) => {
+    const steps = isRecord(job) && Array.isArray(job["steps"]) ? job["steps"].filter(isRecord) : [];
+    const using = (action: string) => steps.filter((step) => typeof step["uses"] === "string" && step["uses"].startsWith(`actions/${action}@`)).map((step) => (isRecord(step["with"]) ? step["with"] : {}));
+    return {
+      name,
+      needs: asList(isRecord(job) ? job["needs"] : undefined).sort(),
+      uploads: using("upload-artifact").flatMap((input) => asList(input["name"])),
+      downloads: using("download-artifact"),
+      runs: steps.flatMap((step) => (typeof step["run"] === "string" ? [...step["run"].matchAll(/run\.ts\s+(\S+)/g)].map((match) => match[1] ?? "") : [])),
+    };
+  });
+  const uploaded = jobs.flatMap((job) => job.uploads);
+  return Object.fromEntries(
+    jobs.map((job) => [
+      job.name,
+      {
+        needs: job.needs,
+        uploads: [...job.uploads].sort(),
+        downloads: job.downloads
+          .flatMap((input) => {
+            const names = asList(input["name"]);
+            const patterns = asList(input["pattern"]).map((pattern) => new RegExp(`^${pattern.split("*").map((part) => part.replace(/[.+^${}()|[\]\\?]/g, "\\$&")).join(".*")}$`));
+            return [...names, ...uploaded.filter((artifact) => patterns.some((pattern) => pattern.test(artifact)))];
+          })
+          .sort(),
+        runs: job.runs,
+      },
+    ]),
+  );
+}

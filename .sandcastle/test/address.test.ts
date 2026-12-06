@@ -116,4 +116,15 @@ describe("the address flow", () => {
     await runAddress(host, config, { pr, reviewRun: run });
     assert.equal(host.agentCalls.filter((call) => call.role === "addresser").length, 0);
   });
+
+  it("downloads the review's result from the review run through the host", async () => {
+    const host = new FakeHost();
+    const pr = docsPr(host);
+    host.script("reviewer", findings);
+    host.script("addresser", fixes());
+    const run = await runReview(host, config, pr);
+    host.takeDispatches();
+    await runAddress(host, config, { pr, reviewRun: run });
+    assert.deepEqual(host.downloads, [{ runId: run, name: "review-result" }]);
+  });
 });

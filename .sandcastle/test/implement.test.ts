@@ -192,4 +192,30 @@ describe("the implement flow", () => {
     assert.equal(stageOf(host.issue(older).labels), "Queued");
     assert.deepEqual(host.takeDispatches(), [{ workflow: "factory-implement.yml", inputs: {} }]);
   });
+
+  for (const fate of ["failure", "cancelled"] as const) {
+    it(`reports a ${fate === "failure" ? "failed" : "cancelled"} agent job as a failed run and still starts the next run`, async () => {
+      const host = new FakeHost();
+      const number = queued(host);
+      host.script("implementer", builds({ "pkg/widget/main.txt": "v2" }));
+      await runImplement(host, config, start, { agent: fate });
+      assert.equal(stageOf(host.issue(number).labels), "Recovering");
+      assert.match(host.issue(number).comments.at(-1) ?? "", /workflow run stopped before the implementer finished/);
+      assert.deepEqual(host.pushes, []);
+      assert.equal(host.prStore.size, 0);
+      assert.deepEqual(host.takeDispatches(), [{ workflow: "factory-implement.yml", inputs: {} }]);
+    });
+  }
+
+  it("imports the agent's commits through the host's bundle operation before it publishes", async () => {
+    const host = new FakeHost();
+    const number = queued(host);
+    host.script("implementer", builds({ "pkg/widget/main.txt": "v2" }));
+    await runImplement(host, config, start);
+    assert.deepEqual(
+      host.imports.map((entry) => entry.branch),
+      [branchFor(number)],
+    );
+    assert.equal(host.prForBranch(branchFor(number))?.title, "feat(widget): make the widget fast");
+  });
 });
