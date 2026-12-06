@@ -194,6 +194,7 @@ export class FakeHost implements FactoryHost {
     setBody: async (number, body) => {
       this.issue(number).body = body;
     },
+    create: async ({ title, body, labels }) => this.addIssue({ title, body, labels: [...labels] }),
     comment: async (number, body) => {
       this.issue(number).comments.push(body);
     },

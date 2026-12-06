@@ -83,6 +83,8 @@ export interface FactoryHost {
     /** Lists open issues that carry `label`. */
     list(label: string): Promise<Issue[]>;
     setBody(number: number, body: string): Promise<void>;
+    /** Opens an issue with `labels`, creating any factory label the repository lacks. Returns its number. */
+    create(input: { readonly title: string; readonly body: string; readonly labels: readonly string[] }): Promise<number>;
     comment(number: number, body: string): Promise<void>;
     /** Applies a label edit, creating any factory label the repository lacks. */
     editLabels(number: number, edit: Edit): Promise<void>;

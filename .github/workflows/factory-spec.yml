@@ -159,7 +159,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read  # checkout
-      issues: write  # write the spec and edit labels
+      issues: write  # write the spec, open one issue per extra scope, and edit labels
       actions: write  # dispatch the one retry
     steps:
       - name: Checkout code

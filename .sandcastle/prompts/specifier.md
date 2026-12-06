@@ -37,9 +37,11 @@ output is the `<spec>` tag at the end of this prompt.
 
    {{TESTING}}
 
-4. Target exactly one scope. The paths in "Files" must map to one pull request
-   scope. If the change spans several scopes, write the spec for the first one
-   only, and list the others in "Further notes" as follow-up specs.
+4. Target exactly one scope per spec. The paths in each spec's "Files" must
+   map to one pull request scope. If the change spans several scopes, write
+   one spec per scope, each complete on its own. The first spec replaces this
+   issue, and the factory opens a new issue for each other spec that links
+   back here. Put the scope that the rest depend on first.
 
 Write the spec in the Google developer documentation style.
 
@@ -112,8 +114,11 @@ that applies.
 
 ## Output
 
-Put the whole spec inside one `<spec>` tag. Write nothing after it.
+Put each spec inside its own `<spec>` tag, and every `<spec>` tag inside one
+`<specs>` tag. Most changes need one spec. Write nothing after `</specs>`.
 
+<specs>
 <spec>
-(the spec, starting with `## Problem statement`)
+(the first spec, starting with `## Problem statement`)
 </spec>
+</specs>

@@ -1,8 +1,9 @@
 // The spec flow's jobs. factory-spec.yml runs them in order:
 //
 //   fetch    default token, no model: may the flow run on this issue?
-//   agent    agent credential, read-only: write and check the spec
-//   apply    default token, no model: write the spec, or record the failure
+//   agent    agent credential, read-only: write and check one spec per scope
+//   apply    default token, no model: write the first spec into the issue and
+//            open a Specced issue for each other one, or record the failure
 //   blocked  default token, no model: the agent job itself died
 //
 // A failed spec retries once through a dispatch, then blocks the issue.
@@ -15,15 +16,26 @@ import { stageOf } from "../shared/lifecycle.ts";
 import { loadPrompt, repoValues } from "../shared/prompt.ts";
 import { agentRequest } from "../shared/runner.ts";
 import { WORKFLOW_FILES } from "../shared/workflows.ts";
-import { composeBody, originalNoteOf, specProblems } from "./spec-output.ts";
+import { composeBody, filesOf, originalNoteOf, specProblems } from "./spec-output.ts";
 
 export type FetchResult = { readonly go: false; readonly reason: string } | { readonly go: true; readonly issue: Issue };
+
+/** One spec and the one scope it targets. */
+export interface ScopedSpec {
+  readonly text: string;
+  readonly scope: string;
+}
 
 export interface SpecResult {
   readonly ok: boolean;
   readonly problems: readonly string[];
-  /** The spec text, when the agent produced one. */
-  readonly spec?: string;
+  /** The specs, one per scope, when the agent produced usable ones. The first one replaces the issue. */
+  readonly specs?: readonly ScopedSpec[];
+}
+
+/** Returns the text of each `<spec>` block inside the specifier's `<specs>` output. */
+function specBlocks(output: string): string[] {
+  return [...output.matchAll(/<spec>([\s\S]*?)<\/spec>/g)].map((match) => (match[1] ?? "").trim());
 }
 
 /** The fetch job: reads the issue and decides whether the spec flow may run on it. */
@@ -46,25 +58,56 @@ export async function specAgent(host: FactoryHost, config: RepoConfig, input: { 
   try {
     const run = await host.agent.runForText(
       agentRequest(config, { role: "specifier", access: "read-only", prompt, name: `spec-${issue.number}`, ...(input.cwd === undefined ? {} : { cwd: input.cwd }) }),
-      "spec",
+      "specs",
     );
-    const problems = await specProblems(run.output, config, host.git.revision("HEAD"));
-    return { ok: problems.length === 0, problems, spec: run.output };
+    const texts = specBlocks(run.output);
+    if (texts.length === 0) {
+      return { ok: false, problems: ["the output has no <spec> block inside <specs>"] };
+    }
+    const problems: string[] = [];
+    const specs: ScopedSpec[] = [];
+    for (const [index, text] of texts.entries()) {
+      const label = texts.length === 1 ? "" : `spec ${index + 1}: `;
+      problems.push(...(await specProblems(text, config, host.git.revision("HEAD"))).map((problem) => `${label}${problem}`));
+      const scoped = config.prScope(filesOf(text));
+      if ("scope" in scoped) {
+        if (specs.some((spec) => spec.scope === scoped.scope)) {
+          problems.push(`${label}another spec already targets the scope ${scoped.scope}; write one spec per scope`);
+        }
+        specs.push({ text, scope: scoped.scope });
+      }
+    }
+    return problems.length === 0 ? { ok: true, problems, specs } : { ok: false, problems };
   } catch (error) {
     return { ok: false, problems: [error instanceof Error ? error.message : String(error)] };
   }
 }
 
-/** The apply job: writes a good spec into the issue, or records the failure. */
+/**
+ * The apply job: writes the first good spec into the issue and opens a
+ * Specced issue for each other scope, or records the failure.
+ */
 export async function specApply(host: FactoryHost, input: { readonly issue: Issue; readonly result: SpecResult; readonly specBase?: string }): Promise<void> {
   const { issue, result } = input;
-  if (result.ok && result.spec !== undefined) {
-    await host.issues.setBody(issue.number, composeBody(result.spec, originalNoteOf(issue.body), input.specBase));
-    await applyEvent(host, issue.number, "spec-finished");
-    await host.issues.comment(issue.number, "The specifier wrote a spec into this issue. Review it. To start the implementer, add the implement label.");
+  const [first, ...others] = result.specs ?? [];
+  if (!result.ok || first === undefined) {
+    await failSpec(host, issue.number, result.problems);
     return;
   }
-  await failSpec(host, issue.number, result.problems);
+  await host.issues.setBody(issue.number, composeBody(first.text, originalNoteOf(issue.body), input.specBase));
+  await applyEvent(host, issue.number, "spec-finished");
+  const opened: number[] = [];
+  for (const spec of others) {
+    opened.push(
+      await host.issues.create({
+        title: `${issue.title} (${spec.scope})`,
+        body: composeBody(spec.text, `Split from #${issue.number}.`, input.specBase),
+        labels: [LABELS.candidate],
+      }),
+    );
+  }
+  const split = opened.length === 0 ? "" : ` The change spans several scopes, so the factory opened one spec per other scope: ${opened.map((number) => `#${number}`).join(", ")}.`;
+  await host.issues.comment(issue.number, `The specifier wrote a spec into this issue.${split} Review it. To start the implementer, add the implement label.`);
 }
 
 /** The blocked job: the agent job failed or was cancelled, so no result exists. */

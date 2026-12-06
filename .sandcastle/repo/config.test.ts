@@ -436,13 +436,19 @@ const NEW_FEATURE_FILES = [`src/gizmo/${MANIFEST}`, "src/gizmo/install.sh", "tes
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Runs the spec flow on a Candidate with one scripted specifier reply. Returns the issue. */
-async function specify(spec: string) {
+/** Runs the spec flow on a Candidate with one scripted specifier reply of one or more specs. Returns the host and the issue number. */
+async function specifyAll(...specs: string[]) {
   const host = new FakeHost();
   host.baseTree = baseTree();
   const number = host.addIssue({ title: "Do it", body: "a note", labels: [LABELS.spec] });
-  host.script("specifier", () => `<spec>\n${spec}\n</spec>`);
+  host.script("specifier", () => `<specs>\n${specs.map((spec) => `<spec>\n${spec}\n</spec>`).join("\n")}\n</specs>`);
   await runSpec(host, config, { eventName: "issues", eventLabel: LABELS.spec, issue: number });
+  return { host, number };
+}
+
+/** Runs the spec flow with one spec. Returns the issue. */
+async function specify(spec: string) {
+  const { host, number } = await specifyAll(spec);
   return host.issue(number);
 }
 
@@ -450,6 +456,32 @@ describe("the repository config's spec rules, through the spec flow", () => {
   it("accepts a spec for an existing Feature that lists its tests and ends with the fixed criteria", async () => {
     const issue = await specify(specFor("widget-cache", ["src/widget-cache/install.sh", "test/widget-cache/test.sh"]));
     assert.equal(stageOf(issue.labels), "Specced");
+  });
+
+  it("writes one Spec per scope: the first into the issue, each other into a new Specced issue that links back", async () => {
+    const feature = specFor("widget-cache", ["src/widget-cache/install.sh", "test/widget-cache/test.sh"]);
+    const tooling = specFor("ci", ["scripts/discover-features.sh"]);
+    const { host, number } = await specifyAll(feature, tooling);
+    const original = host.issue(number);
+    assert.equal(stageOf(original.labels), "Specced");
+    assert.match(original.body, /src\/widget-cache\/install\.sh/);
+    assert.doesNotMatch(original.body, /scripts\/discover-features\.sh/);
+    const created = [...host.issueStore.values()].filter((issue) => issue.number !== number);
+    assert.equal(created.length, 1);
+    const [split] = created;
+    assert.equal(stageOf(split?.labels ?? []), "Specced");
+    assert.match(split?.body ?? "", /scripts\/discover-features\.sh/);
+    assert.match(split?.body ?? "", new RegExp(`#${number}\\b`));
+    assert.match(split?.title ?? "", /\bci\b/);
+    assert.match(original.comments.at(-1) ?? "", new RegExp(`#${split?.number}\\b`));
+  });
+
+  it("rejects the whole run when two Specs share a scope", async () => {
+    const spec = specFor("widget-cache", ["src/widget-cache/install.sh", "test/widget-cache/test.sh"]);
+    const { host, number } = await specifyAll(spec, spec);
+    assert.equal(stageOf(host.issue(number).labels), "Respeccing");
+    assert.equal(host.issueStore.size, 1);
+    assert.match(host.issue(number).comments.at(-1) ?? "", /widget-cache/);
   });
 
   it("ends a Feature spec with `mise run check` and the test-features job for the Feature", () => {

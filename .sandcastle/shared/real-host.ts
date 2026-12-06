@@ -139,6 +139,13 @@ export function realHost(options: RealHostOptions): FactoryHost {
       setBody: async (number, body) => {
         await gh(["issue", "edit", String(number), "--body-file", "-"], { input: body });
       },
+      create: async ({ title, body, labels }) => {
+        await ensureLabels(labels);
+        const { stdout } = await gh(["issue", "create", "--title", title, "--body-file", "-", ...labels.flatMap((name) => ["--label", name])], { input: body });
+        const number = /\/issues\/(\d+)\s*$/.exec(stdout.trim())?.[1];
+        if (number === undefined) throw new Error(`gh issue create printed no issue URL: ${stdout.trim()}`);
+        return Number(number);
+      },
       comment: async (number, body) => {
         await gh(["issue", "comment", String(number), "--body-file", "-"], { input: body });
       },

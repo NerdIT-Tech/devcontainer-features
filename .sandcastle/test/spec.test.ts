@@ -34,7 +34,7 @@ Make it fast.
 - Nothing else.
 `;
 
-const reply = (spec: string) => () => `<spec>\n${spec}\n</spec>`;
+const reply = (spec: string) => () => `<specs>\n<spec>\n${spec}\n</spec>\n</specs>`;
 
 function setup(): { host: FakeHost; number: number } {
   const host = new FakeHost();
