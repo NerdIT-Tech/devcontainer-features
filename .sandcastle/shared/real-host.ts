@@ -9,6 +9,7 @@ import type { RevisionReader } from "./config.ts";
 import { ensureLabels } from "./ensure-labels.ts";
 import type { ExecOptions } from "./exec.ts";
 import { gh, git as gitIn } from "./gh.ts";
+import { AGENT_EMAIL, AGENT_NAME } from "./identity.ts";
 import type { AgentRequest, CheckBucket, CheckResult, FactoryHost, PrView } from "./host.ts";
 import { parseIssue } from "./issue.ts";
 import { editArgs, type Edit } from "./lifecycle.ts";
@@ -55,6 +56,14 @@ function authEnv(token: string): Record<string, string> {
     GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${credentials}`,
   };
 }
+
+/** The factory's git identity, for the commits that a publish job writes itself. */
+const AGENT_IDENTITY: Record<string, string> = {
+  GIT_AUTHOR_NAME: AGENT_NAME,
+  GIT_AUTHOR_EMAIL: AGENT_EMAIL,
+  GIT_COMMITTER_NAME: AGENT_NAME,
+  GIT_COMMITTER_EMAIL: AGENT_EMAIL,
+};
 
 function lines(text: string): string[] {
   return text.split("\n").filter((line) => line !== "");
@@ -198,6 +207,12 @@ export function realHost(options: RealHostOptions): FactoryHost {
           .filter((message) => message !== ""),
       mergeBase: async (a, b) => (await git(["merge-base", a, b])).stdout.trim(),
       revision,
+      squash: async (base, ref, message) => {
+        const tree = (await git(["rev-parse", `refs/heads/${ref}^{tree}`])).stdout.trim();
+        const parent = (await git(["rev-parse", `${base}^{commit}`])).stdout.trim();
+        const commit = (await git(["commit-tree", tree, "-p", parent, "-F", "-"], { input: message, env: AGENT_IDENTITY })).stdout.trim();
+        await git(["update-ref", `refs/heads/${ref}`, commit]);
+      },
       push: async (localRef, branch) => {
         await git(["push", "origin", `${localRef}:refs/heads/${branch}`], { env: authEnv(pushToken()) });
       },

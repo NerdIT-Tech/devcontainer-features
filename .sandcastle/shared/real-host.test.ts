@@ -40,4 +40,19 @@ describe("the real host's git", () => {
     run("checkout", "-q", "main");
     assert.deepEqual((await host().git.changedPaths("main", "rename")).sort(), ["pkg/a/VERSION", "pkg/a/version"]);
   });
+
+  it("squashes a branch's new commits into one, with the same tree", async () => {
+    run("checkout", "-q", "-b", "squash", "main");
+    for (const name of ["one", "two"]) {
+      write(`pkg/a/${name}.txt`, `${name}\n`);
+      run("add", ".");
+      run("commit", "-q", "-m", `docs: add ${name}`);
+    }
+    const tree = run("rev-parse", "squash^{tree}");
+    run("checkout", "-q", "main");
+    await host().git.squash("main", "squash", "docs: add both\n\nAddress-Round: 1\n");
+    assert.equal(run("rev-list", "--count", "main..squash"), "1");
+    assert.equal(run("rev-parse", "squash^{tree}"), tree);
+    assert.equal(run("log", "-1", "--format=%B", "squash"), "docs: add both\n\nAddress-Round: 1");
+  });
 });

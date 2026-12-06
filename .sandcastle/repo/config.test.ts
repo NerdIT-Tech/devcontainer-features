@@ -170,6 +170,26 @@ describe("the repository config's door rules, through the review and address flo
     assert.ok(host.pr(pr).labels.includes(LABELS.needsHuman));
   });
 
+  it("pushes an address round as one commit, even when the addresser made several", async () => {
+    const host = new FakeHost();
+    const pr = agentPr(host, { "docs/guide.md": "better\n" }, "docs(docs): improve the guide");
+    host.script("reviewer", verdict("two-way"));
+    host.script("addresser", (request, fake) => {
+      const round = /Address-Round: \d+/.exec(request.prompt)?.[0] ?? "";
+      fake.commit("address-result", "docs: fix the voice", { "docs/guide.md": "fixed\n" });
+      fake.commit("address-result", `docs: fix the tense\n\n${round}`, { "docs/other.md": "fixed\n" });
+      return "<promise>COMPLETE</promise>";
+    });
+    const before = (await host.prs.view(pr)).commits.length;
+    assert.equal(await reviewThenAddress(host, pr), true);
+    const after = await host.prs.view(pr);
+    assert.equal(after.commits.length, before + 1);
+    assert.match(after.commits.at(-1) ?? "", /^Address-Round: 1$/m);
+    const head = host.git.revision(after.headSha);
+    assert.equal(await head.readFile("docs/guide.md"), "fixed\n");
+    assert.equal(await head.readFile("docs/other.md"), "fixed\n");
+  });
+
   it("lets the reviewer raise a docs-only change to one-way", async () => {
     const host = new FakeHost();
     const pr = agentPr(host, { "docs/guide.md": "better\n" });

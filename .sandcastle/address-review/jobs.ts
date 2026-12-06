@@ -117,6 +117,11 @@ export async function addressPublish(
     await host.prs.comment(address.number, `The addresser didn't push a fix, so a person needs to look. ${verdict.reason}\n\nRun: ${input.runUrl}`);
     return;
   }
+  if (messages.length > 1) {
+    // A round is one commit. Keep the message that carries the round trailer.
+    const message = [...messages].reverse().find((text) => text.includes(address.trailer)) ?? messages.at(-1) ?? "";
+    await host.git.squash(address.headSha, ADDRESS_REF, message);
+  }
   await host.git.push(ADDRESS_REF, address.branch);
   if (verdict.humanReview) {
     await host.prs.editLabels(address.number, { add: [LABELS.humanReview], remove: [] });

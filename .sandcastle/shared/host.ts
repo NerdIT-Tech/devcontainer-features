@@ -112,6 +112,8 @@ export interface FactoryHost {
     commitMessages(base: string, head: string): Promise<string[]>;
     mergeBase(a: string, b: string): Promise<string>;
     revision(ref: string): RevisionReader;
+    /** Replaces the commits in `base..ref` with one commit that has `message` and the same tree. */
+    squash(base: string, ref: string, message: string): Promise<void>;
     /** Pushes `localRef` to `branch` on the remote with the push credential. */
     push(localRef: string, branch: string): Promise<void>;
   };
