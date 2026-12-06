@@ -96,8 +96,9 @@ export async function addressAgent(
 }
 
 /**
- * The publish job. When the agent committed, the workflow has fetched its
- * commits into the local ADDRESS_REF and `committed` is true.
+ * The publish job. When the agent committed, the job has imported its
+ * commits from the agent job's bundle into the local ADDRESS_REF through the
+ * host, and `committed` is true.
  */
 export async function addressPublish(
   host: FactoryHost,

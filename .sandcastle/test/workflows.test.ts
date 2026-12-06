@@ -6,7 +6,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { agentJobsIn, checkAgentJobs, checkSecretEnvironments, labelLiteralsIn } from "../shared/workflow-rules.ts";
+import { FLOW_DEFINITIONS, type FlowName } from "../shared/flows.ts";
+import { agentJobsIn, checkAgentJobs, checkSecretEnvironments, labelLiteralsIn, workflowShape } from "../shared/workflow-rules.ts";
 import { WORKFLOW_FILES } from "../shared/workflows.ts";
 
 const base = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -56,6 +57,27 @@ describe("the factory workflows", () => {
       assert.equal(read(name).includes("create-github-app-token"), PUSH_FLOWS.includes(name), name);
     }
   });
+});
+
+describe("the flow definitions", () => {
+  for (const [flow, definition] of Object.entries(FLOW_DEFINITIONS) as [FlowName, (typeof FLOW_DEFINITIONS)[FlowName]][]) {
+    it(`match the job names, needs, artifacts, and run.ts jobs of ${definition.workflow}`, () => {
+      const declared = Object.fromEntries(
+        definition.jobs.map((job) => [
+          job.name,
+          {
+            needs: [...job.needs].sort(),
+            uploads: job.writes.map((artifact) => artifact.name).sort(),
+            downloads: job.reads.map((artifact) => artifact.name).sort(),
+            runs: [job.run],
+          },
+        ]),
+      );
+      // The agent jobs also run the identity step, which isn't a flow job.
+      const actual = Object.fromEntries(Object.entries(workflowShape(read(definition.workflow))).map(([name, shape]) => [name, { ...shape, runs: shape.runs.filter((run) => run !== "identity") }]));
+      assert.deepEqual(actual, declared, flow);
+    });
+  }
 });
 
 describe("label spelling", () => {

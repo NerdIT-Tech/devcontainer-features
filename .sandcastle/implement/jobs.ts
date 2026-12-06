@@ -94,7 +94,7 @@ export async function implementAgent(
 /**
  * The publish job: judges the run, checks the real diff, and either opens the
  * pull request or reports why not. The agent's commits must already be on the
- * local `branch` (the workflow fetches them from the agent job's bundle).
+ * local `branch` (the publish job imports them from the agent job's bundle through the host).
  */
 export async function implementPublish(
   host: FactoryHost,
