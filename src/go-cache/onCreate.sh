@@ -5,6 +5,7 @@ set -euo pipefail
 # mounted. The volumes are mounted at /mnt; we own them and point Go's build
 # cache and module-cache directories at them via symlinks so recompiles and
 # re-downloads are avoided across container rebuilds.
+# shellcheck source=volume-mount.sh
 source "$(dirname "$0")/volume-mount.sh"
 
 build_mount=/mnt/go-build

@@ -41,9 +41,7 @@ The default base image is `mcr.microsoft.com/devcontainers/base:ubuntu`.
 
 3. Register the feature in `.release-please-config.json` (release-type `simple`).
 
-4. Wire the feature into `.github/workflows/test-features.yml` matrix lists (`autogen_all` or `scenarios_all`).
-
-5. Open a PR with a [Conventional Commits](#commit-conventions) message.
+4. Open a PR with a [Conventional Commits](#commit-conventions) message.
 
 ## Code style
 
@@ -91,4 +89,4 @@ You can also trigger a manual release via `workflow_dispatch` on the `Release de
 
 ## Architecture decisions
 
-See `docs/adrs/` for binding rules (R-FEAT-*, R-TEST-*, R-SHELL-*). Read these before editing `src/` or `test/`.
+See `docs/adrs/` for binding rules (R-FEAT-*, R-TEST-*, R-SHELL-*, R-CI-*, R-FACTORY-*). Before you edit `src/`, `test/`, `.sandcastle/`, `.mise.toml`, or `.github/workflows/`, read the ADRs whose `applies_to` globs match the files you change.

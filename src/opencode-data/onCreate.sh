@@ -5,6 +5,7 @@ set -euo pipefail
 # mounted. The volumes are mounted at /mnt; we own them and point OpenCode's
 # expected XDG locations at them via symlinks so sessions/state/config persist
 # across container rebuilds.
+# shellcheck source=volume-mount.sh
 source "$(dirname "$0")/volume-mount.sh"
 
 data_mount=/mnt/opencode-data
