@@ -1,5 +1,5 @@
 // Loads the repository config from `.factory/config.ts` under a directory.
-// run.ts calls it with the working directory, so the base has no build-time
+// cli.ts calls it with the working directory, so the base has no build-time
 // link to one repository's config. Every failure names the full path tried.
 
 import { existsSync } from "node:fs";
