@@ -100,12 +100,12 @@ Then report:
 - **missing**: a requirement that the change leaves out or only partly meets.
 - **scope-creep**: behavior, a test case, an option, an exit code, or an error
   branch that traces to no user story, acceptance criterion, or "Testing
-  decisions" case. Treat it as a must-fix. The fix is to delete the extra, not
-  to document it. For this finding, quote the line of the diff in place of a
-  spec line, and say which part of the Spec scope it falls outside.
+  decisions" case. The fix is to delete the extra, not to document it. For
+  this finding, quote the line of the diff in place of a spec line, and say
+  which part of the Spec scope it falls outside.
 - **wrong**: a requirement that looks implemented but isn't correct.
 
-Quote the spec line for each finding.
+For **missing** and **wrong** findings, quote the spec line.
 
 Keep the two axes separate. Don't merge or rank findings across them. A change
 can pass one axis and fail the other.

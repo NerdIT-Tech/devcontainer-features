@@ -122,10 +122,9 @@ over one generic function with conditional logic.
 {{VERIFY}}
 
 2. Write your notes to `{{NOTES_FILE}}`. They become the pull request
-   description, so list the choices the spec left open, any change outside the
-   spec, and any acceptance criterion you didn't deliver. An entry for a change
-   outside the Spec scope means you broke a boundary above: remove the change
-   instead.
+   description, so list the choices the spec left open and any acceptance
+   criterion you didn't deliver. If you find a change outside the Spec scope,
+   you broke a boundary above: remove the change instead of listing it.
 3. End your last message with one signal line:
    - `<promise>COMPLETE</promise>` when every acceptance criterion is met and
      every command above passes.
