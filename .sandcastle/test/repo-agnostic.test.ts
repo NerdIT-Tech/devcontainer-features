@@ -1,6 +1,6 @@
 // The base must stay free of anything specific to the repository it runs in,
 // so that it can later move into a package that other repositories share.
-// Only the repository config (repo/) may name the repository, its components,
+// Only the repository config (.factory/, outside the base) may name the repository, its components,
 // or its domain. This test derives those names at run time, so it doesn't
 // spell them itself.
 
@@ -15,12 +15,8 @@ import { WORKFLOW_FILES } from "../shared/workflows.ts";
 const base = join(dirname(fileURLToPath(import.meta.url)), "..");
 const root = join(base, "..");
 
-/** Directories under the base that hold repository-specific code or nothing of ours. */
-const EXCLUDED = new Set(["repo", "node_modules"]);
-
 function walk(directory: string): string[] {
   return readdirSync(directory).flatMap((entry) => {
-    if (EXCLUDED.has(entry) && directory === base) return [];
     if (entry === "node_modules") return [];
     const path = join(directory, entry);
     return statSync(path).isDirectory() ? walk(path) : [path];
@@ -76,7 +72,7 @@ describe("the factory base", () => {
     assert.equal(repositoryNames().length, 2);
   });
 
-  it("names no repository, component, or domain outside repo/, nor in its workflows", () => {
+  it("names no repository, component, or domain outside .factory/, nor in its workflows", () => {
     const terms = forbidden();
     const workflows = Object.values(WORKFLOW_FILES).map((name) => join(root, ".github", "workflows", name));
     const hits = [...walk(base), ...workflows].flatMap((path) => {

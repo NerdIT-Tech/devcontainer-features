@@ -9,11 +9,11 @@ import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { LABELS } from "../shared/labels.ts";
-import { stageOf } from "../shared/lifecycle.ts";
-import { templatePath } from "../spec/spec-template.ts";
-import { FakeHost, type Files } from "../test/fake-host.ts";
-import { runAddress, runImplement, runReview, runSpec } from "../test/harness.ts";
+import { LABELS } from "../.sandcastle/shared/labels.ts";
+import { stageOf } from "../.sandcastle/shared/lifecycle.ts";
+import { templatePath } from "../.sandcastle/spec/spec-template.ts";
+import { FakeHost, type Files } from "../.sandcastle/test/fake-host.ts";
+import { runAddress, runImplement, runReview, runSpec } from "../.sandcastle/test/harness.ts";
 import { config } from "./config.ts";
 
 const MANIFEST = "devcontainer-feature.json";
@@ -330,7 +330,8 @@ describe("the repository config's paths and scopes, through the implement flow",
   });
 
   for (const path of [
-    ".sandcastle/repo/config.ts",
+    ".factory/config.ts",
+    ".factory/config.test.ts",
     "AGENTS.md",
     "CLAUDE.md",
     "docs/adrs/0001-x.md",
@@ -393,7 +394,7 @@ describe("the repository config's paths and scopes, through the implement flow",
 
 describe("the repository config's scopes", () => {
   it("only produces scopes that the PR title lint allows", () => {
-    const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+    const root = join(dirname(fileURLToPath(import.meta.url)), "..");
     const allowed = execFileSync(join(root, "scripts", "discover-features.sh"), ["--root", root, "scopes"], { encoding: "utf8" }).trim().split("\n");
     const features = readdirSync(join(root, "src")).map((id) => [`src/${id}/install.sh`]);
     const tooling = [["scripts/x.sh"], ["docs/x.md"], [".github/dependabot.yml"], [".devcontainer/x.json"], [".release-please-config.json"]];

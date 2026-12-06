@@ -2,7 +2,8 @@
 //
 //   tsx .sandcastle/run.ts <job>
 //
-// It loads the repository config, builds the real host with the credentials
+// It loads the repository config from .factory/config.ts in the working
+// directory, builds the real host with the credentials
 // the job holds, reads the job's inputs from environment variables and
 // artifact files, runs the job, and writes its outputs. Jobs hand results to
 // later jobs only through files in OUT_DIR, which the workflow uploads.
@@ -14,14 +15,17 @@ import { closeout } from "./closeout/jobs.ts";
 import { implementAgent, implementClaim, implementNext, implementPublish, implementRecover, type RunResult } from "./implement/jobs.ts";
 import { reviewAgent, reviewPrepare, reviewPublish, type PrInfo } from "./pr-review/jobs.ts";
 import { ReviewSchema } from "./pr-review/review-output.ts";
-import { config } from "./repo/config.ts";
 import { requireEnv, setOutput } from "./shared/env.ts";
 import { gh, git } from "./shared/gh.ts";
 import { AGENT_EMAIL, AGENT_NAME } from "./shared/identity.ts";
 import type { Issue } from "./shared/issue.ts";
 import { isFlow, startsFlow } from "./shared/lifecycle.ts";
+import { loadConfig } from "./shared/load-config.ts";
 import { realHost } from "./shared/real-host.ts";
 import { specAgent, specApply, specBlocked, specFetch, type SpecResult } from "./spec/jobs.ts";
+
+// Load the repository config from the checkout the job runs in, not from this file's location.
+const config = await loadConfig(process.cwd());
 
 const host = realHost({
   repository: requireEnv("GITHUB_REPOSITORY"),
