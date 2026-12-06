@@ -8,6 +8,12 @@
 # Devcontainer feature test helpers
 node_modules/
 
+# OpenCode local dependencies
+.opencode/node_modules/
+
+# Software factory dependencies
+.sandcastle/node_modules/
+
 # Stale local feature copies and build artifacts (features now resolve from GHCR)
 .devcontainer/features/
 .devcontainer/devcontainer-lock.json
@@ -17,3 +23,7 @@ node_modules/
 remoteContainers-*.log
 
 __pycache__/
+
+# Claude Code local state (agent instructions live in .agents/)
+.claude/worktrees/
+.claude/settings.local.json

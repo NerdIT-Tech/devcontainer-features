@@ -1,4 +1,10 @@
 {
+    "default": {
+        "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+        "features": {
+            "opencode": {}
+        }
+    },
     "version_v1": {
         "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
         "features": {
@@ -29,6 +35,12 @@
             "opencode": {
                 "version": "v1.18.34"
             }
+        }
+    },
+    "installer_rejects_invalid_version": {
+        "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+        "features": {
+            "opencode": {}
         }
     }
 }

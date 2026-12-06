@@ -7,9 +7,53 @@ on:
 permissions:
   contents: read
 
+# One check per PR: a newer edit or push supersedes the running one.
+concurrency:
+  group: conventional-commits-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
+  scopes:
+    name: Find allowed scopes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read  # check out the base branch and list the PR head's src/
+    outputs:
+      scopes: ${{ steps.scopes.outputs.scopes }}
+    steps:
+      # pull_request_target checks out the base branch, so the discovery
+      # script that runs here is trusted code. The PR head is never checked
+      # out or executed: its src/ directory names are read through the API as
+      # data, so a PR that adds a Feature can use the new id as its scope.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: scopes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # Base scopes (Features + fixed repo scopes) come from
+          # scripts/discover-features.sh (ADR 0009); Features the PR adds
+          # come from its head's src/ directory names.
+          head_features=$(gh api "repos/$HEAD_REPO/contents/src?ref=$HEAD_SHA" \
+            --jq '.[] | select(.type == "dir") | .name')
+          {
+            echo "scopes<<SCOPES_EOF"
+            {
+              scripts/discover-features.sh scopes
+              grep -E '^[a-z0-9][a-z0-9-]*$' <<<"$head_features" || true
+            } | awk '!seen[$0]++'
+            echo "SCOPES_EOF"
+          } >> "$GITHUB_OUTPUT"
+
   lint-pr-title:
     name: Lint PR title
+    needs: scopes
     # Every PR is linted, including automation PRs (release-please here acts
     # as `nerdit-releaser[bot]`). Release-please PRs carry the
     # `no-issue-required` label (see .release-please-config.json), which the
@@ -29,17 +73,7 @@ jobs:
       # match the reusable workflow's defaults (ported from this repo's own
       # config; ignoreLabels defaults to `no-issue-required`).
       # Scope a PR title (and its paper trail) to the specific Feature it
-      # touches, per issue #42: `fix(xdg-utils): ...` rather than a generic
-      # `fix(features): ...`. Repo-wide changes keep the generic scopes.
-      scopes: |
-        claude-cache
-        go-cache
-        opencode
-        opencode-data
-        podman-remote
-        xdg-utils
-        ci
-        docs
-        deps
-        devcontainer
-        release
+      # touches, per issue #42: `fix(<feature-id>): ...` rather than a generic
+      # `fix(features): ...`. Repo-wide changes keep the generic scopes. The
+      # list is built from src/ by the scopes job above (ADR 0009).
+      scopes: ${{ needs.scopes.outputs.scopes }}

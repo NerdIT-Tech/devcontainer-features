@@ -1,0 +1,2 @@
+# Resolve `# shellcheck source=` directives relative to the script's own dir.
+source-path=SCRIPTDIR
