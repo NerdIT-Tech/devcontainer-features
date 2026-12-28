@@ -60,10 +60,10 @@ jobs:
     # composite wires to amannn's `ignoreLabels`, exempting labeled PRs from
     # title validation; labeled/unlabeled are wired in so label changes re-run
     # the lint.
-    # Pinned by commit SHA, not a tag. The trailing comment names the upstream
-    # tag this SHA corresponds to so the pin is auditable (zizmor's
-    # ref-version-mismatch relies on the comment matching the tag's target).
-    uses: NerdIT-Tech/actions/.github/workflows/reusable-semantic-pr-title.yml@3d72b28099cb73db7facd122cf130b46e108d9ce # semantic-pull-request/v1
+    # Pinned by commit SHA, not a tag: reusable-semantic-pr-title.yml has no
+    # release tag yet. Commits before NerdIT-Tech/.github@683ca1a fail at
+    # startup when another repository calls them.
+    uses: NerdIT-Tech/actions/.github/workflows/reusable-semantic-pr-title.yml@8748a9ca3c6eb4838a1f09bc5494d01eabb75a50
     permissions:
       contents: read  # read caller repo for the reusable semantic-pr-title composite
       pull-requests: write  # sticky "PR title lint" comment on the PR
