@@ -1,17 +1,4 @@
 rules:
-  dangerous-triggers:
-    # conventional-commits.yml intentionally uses pull_request_target solely to
-    # run a read-only PR-title lint. The lint job executes only a commit-SHA-pinned
-    # reusable workflow from NerdIT-Tech/actions that never checks out untrusted
-    # content, never evaluates PR-sourced code, and never accesses secrets. The
-    # scopes job checks out only the base branch (trusted) and reads the PR
-    # head's src/ directory names through the API as data, never as code, so the
-    # write-to-checkout / secret-exposure risk pull_request_target normally carries
-    # does not apply. The naive "lint the PR title" use is the documented, supported
-    # purpose of the trigger and is preferable to a comment-posting bot.
-    ignore:
-      - conventional-commits.yml:3
-
   stale-action-refs:
     # The four NerdIT-Tech/actions reusable workflows we consume are pinned by
     # bare commit SHA (documented inline in each workflow). Unlike composite
