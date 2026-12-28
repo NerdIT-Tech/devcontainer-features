@@ -1,7 +1,11 @@
 name: Conventional Commits
 
+# GitHub blocks pull_request_target in public repositories by default, so this
+# runs on pull_request. On a pull request from a fork, GitHub caps the write
+# permissions that lint-pr-title requests at read. The check still fails on a bad
+# title, but it reports the error only in the run log, not in a comment.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize, labeled, unlabeled]
 
 permissions:
@@ -17,37 +21,26 @@ jobs:
     name: Find allowed scopes
     runs-on: ubuntu-latest
     permissions:
-      contents: read  # check out the base branch and list the PR head's src/
+      contents: read  # check out the pull request to list src/
     outputs:
       scopes: ${{ steps.scopes.outputs.scopes }}
     steps:
-      # pull_request_target checks out the base branch, so the discovery
-      # script that runs here is trusted code. The PR head is never checked
-      # out or executed: its src/ directory names are read through the API as
-      # data, so a PR that adds a Feature can use the new id as its scope.
+      # pull_request checks out the merge of the pull request and its base, so a
+      # Feature that the pull request adds is already in src/ and can be a scope.
+      # The pull request controls the script, so keep this job at contents: read
+      # and pass it no secrets.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
       - id: scopes
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          # Base scopes (Features + fixed repo scopes) come from
-          # scripts/discover-features.sh (ADR 0009); Features the PR adds
-          # come from its head's src/ directory names.
-          head_features=$(gh api "repos/$HEAD_REPO/contents/src?ref=$HEAD_SHA" \
-            --jq '.[] | select(.type == "dir") | .name')
+          # Features plus the fixed repo scopes (ADR 0009).
           {
             echo "scopes<<SCOPES_EOF"
-            {
-              scripts/discover-features.sh scopes
-              grep -E '^[a-z0-9][a-z0-9-]*$' <<<"$head_features" || true
-            } | awk '!seen[$0]++'
+            scripts/discover-features.sh scopes
             echo "SCOPES_EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -61,8 +54,7 @@ jobs:
     # title validation; labeled/unlabeled are wired in so label changes re-run
     # the lint.
     # Pinned by commit SHA because NerdIT-Tech/actions has no release tag for
-    # this workflow. The pinned commit fixes a startup failure in calls from
-    # other repositories. No tag points at it, so zizmor's
+    # this workflow. No tag points at the pinned commit, so zizmor's
     # ref-version-mismatch audit needs no version comment. When a release tag
     # exists, pin its commit and name the tag in a trailing comment.
     uses: NerdIT-Tech/actions/.github/workflows/reusable-semantic-pr-title.yml@683ca1af1672fac8e2941602be4ebcedaf9a944b
