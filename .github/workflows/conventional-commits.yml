@@ -60,9 +60,11 @@ jobs:
     # composite wires to amannn's `ignoreLabels`, exempting labeled PRs from
     # title validation; labeled/unlabeled are wired in so label changes re-run
     # the lint.
-    # Pinned by commit SHA, not a tag: reusable-semantic-pr-title.yml has no
-    # release tag yet. Commits before NerdIT-Tech/.github@683ca1a fail at
-    # startup when another repository calls them.
+    # Pinned by commit SHA because NerdIT-Tech/actions has no release tag for
+    # this workflow. The pinned commit fixes a startup failure in calls from
+    # other repositories. No tag points at it, so zizmor's
+    # ref-version-mismatch audit needs no version comment. When a release tag
+    # exists, pin its commit and name the tag in a trailing comment.
     uses: NerdIT-Tech/actions/.github/workflows/reusable-semantic-pr-title.yml@683ca1af1672fac8e2941602be4ebcedaf9a944b
     permissions:
       contents: read  # read caller repo for the reusable semantic-pr-title composite
