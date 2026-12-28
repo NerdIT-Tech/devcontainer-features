@@ -1,9 +1,9 @@
 name: Conventional Commits
 
 # GitHub blocks pull_request_target in public repositories by default, so this
-# runs on pull_request. On a pull request from a fork, the token is read-only:
-# the check still fails on a bad title, but it reports the error only in the run
-# log, not in a comment.
+# runs on pull_request. On a pull request from a fork, GitHub caps the write
+# permissions that lint-pr-title requests at read. The check still fails on a bad
+# title, but it reports the error only in the run log, not in a comment.
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize, labeled, unlabeled]
