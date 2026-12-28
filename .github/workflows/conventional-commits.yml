@@ -27,7 +27,8 @@ jobs:
     steps:
       # pull_request checks out the merge of the pull request and its base, so a
       # Feature that the pull request adds is already in src/ and can be a scope.
-      # The script runs from that checkout with a read-only token and no secrets.
+      # The pull request controls the script, so keep this job at contents: read
+      # and pass it no secrets.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
