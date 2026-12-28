@@ -63,7 +63,7 @@ jobs:
     # Pinned by commit SHA, not a tag: reusable-semantic-pr-title.yml has no
     # release tag yet. Commits before NerdIT-Tech/.github@683ca1a fail at
     # startup when another repository calls them.
-    uses: NerdIT-Tech/actions/.github/workflows/reusable-semantic-pr-title.yml@8748a9ca3c6eb4838a1f09bc5494d01eabb75a50
+    uses: NerdIT-Tech/actions/.github/workflows/reusable-semantic-pr-title.yml@683ca1af1672fac8e2941602be4ebcedaf9a944b
     permissions:
       contents: read  # read caller repo for the reusable semantic-pr-title composite
       pull-requests: write  # sticky "PR title lint" comment on the PR
