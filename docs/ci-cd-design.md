@@ -98,18 +98,18 @@ Add a `Feature tests passed` job to `test-features.yml` that always reports. The
 
 Remove the `paths` filter from the `pull_request` trigger in `zizmor.yml`. A required workflow that a path filter skips stays pending and blocks the merge.
 
-Use two rulesets on `main`:
+Use two rulesets on `main`. Terraform manages them, and NerdIT-Tech/infra-terraform#314 tracks the change:
 
 - **Checks**: the four required checks, with no bypass.
 - **Review**: one approval and code owner review, with a bypass for the maintainer. One person can't approve their own pull request, so this bypass is needed.
 
-Splitting them matters. With one ruleset, a bypass of the review also bypasses the tests. #118 and #120 merged with no recorded approval, so a bypass is probably in use already.
+Splitting them matters. With one ruleset, a bypass of the review also bypasses the tests. The current ruleset lets organization admins bypass every rule, and #118 and #120 merged with no recorded approval.
 
 **Fix the title rule first.** The lint requires a subject that starts with an issue number, such as `#123`. Dependabot and factory titles don't have one: the lint failed on #66 and #67, and `prTitle` in `.sandcastle/implement/pr-body.ts` adds no number. Before you require the check, make these changes:
 
 - Add the `no-issue-required` label to Dependabot pull requests in `dependabot.yml`.
 - Add the issue number to factory titles.
-- Allow squash merges only, so that the linted title is the commit that release-please reads. Set the default squash message to the pull request title.
+- Set the default squash commit title to the pull request title, so that release-please reads the linted title. The repository already allows squash merges only, but a pull request with one commit uses that commit's message.
 
 ### 2. Test scope
 
