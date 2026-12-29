@@ -77,7 +77,7 @@ jobs:
           # Only used to push the floating tags via an immutable ref rewrite;
           # never persisted to the worktree because checkout sets
           # persist-credentials: false above. Uses the same app token as the
-          # release-please action so the floating `opencode/v1` tag push also
+          # release-please action so the floating `<feature-id>/v1` tag push also
           # triggers `release.yml` (GITHUB_TOKEN pushes do not cascade).
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |

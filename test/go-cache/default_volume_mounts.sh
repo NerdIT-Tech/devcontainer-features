@@ -4,6 +4,8 @@ set -euo pipefail
 # Scenario test: verify Go's build-cache and module-cache dirs are symlinked
 # into the mounted volumes. This scenario supplies the named volumes so the
 # symlink paths can be asserted.
+# Injected by the devcontainer CLI at test time; not in the repo.
+# shellcheck source=/dev/null
 source dev-container-features-test-lib
 
 home="${HOME:-$(getent passwd "$(id -u)" | cut -d: -f6)}"

@@ -37,12 +37,10 @@
             }
         }
     },
-    "invalid_version": {
+    "installer_rejects_invalid_version": {
         "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
         "features": {
-            "opencode": {
-                "version": "invalid-version-xyz"
-            }
+            "opencode": {}
         }
     }
 }

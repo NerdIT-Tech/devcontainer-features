@@ -4,3 +4,29 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Wait a week before proposing a new release, so a compromised or
+    # yanked version has time to be caught upstream (zizmor dependabot-cooldown).
+    cooldown:
+      default-days: 7
+    # Setting labels replaces the defaults, so list those too. The title lint
+    # skips no-issue-required, because Dependabot titles have no issue number.
+    labels:
+      - "dependencies"
+      - "github_actions"
+      - "no-issue-required"
+
+  # Security updates only: the limit of 0 turns off version updates. The entry
+  # exists so that those pull requests get the no-issue-required label.
+  - package-ecosystem: "npm"
+    directories:
+      - "/.sandcastle"
+      - "/.factory"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 0
+    labels:
+      - "dependencies"
+      - "javascript"
+      - "no-issue-required"
