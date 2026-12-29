@@ -1,6 +1,6 @@
 // Builds the pull request title and body for an implemented issue. The title
-// is a Conventional Commit header, `type(scope): subject`, and the body links
-// the issue.
+// is a Conventional Commit header, `type(scope): #issue subject`, and the body
+// links the issue.
 
 import type { RepoConfig } from "../shared/config.ts";
 
@@ -20,9 +20,9 @@ export function subjectFrom(issueTitle: string): string {
   return stripped;
 }
 
-/** Returns the pull request title. */
-export function prTitle(type: string, scope: string, issueTitle: string): string {
-  const title = `${type}(${scope}): ${subjectFrom(issueTitle)}`;
+/** Returns the pull request title. The title lint requires the issue number at the start of the subject. */
+export function prTitle(type: string, scope: string, issueNumber: number, issueTitle: string): string {
+  const title = `${type}(${scope}): #${issueNumber} ${subjectFrom(issueTitle)}`;
   return title.length <= MAX_TITLE_LENGTH ? title : `${title.slice(0, MAX_TITLE_LENGTH - 1).trimEnd()}…`;
 }
 

@@ -49,7 +49,7 @@ describe("the implement flow", () => {
     host.script("implementer", builds({ "pkg/widget/main.txt": "v2", "tests/widget/main.test": "ok" }));
     await runImplement(host, config, start);
     const pr = host.prForBranch(branchFor(number));
-    assert.equal(pr?.title, "feat(widget): make the widget fast");
+    assert.equal(pr?.title, `feat(widget): #${number} make the widget fast`);
     assert.match(pr?.body ?? "", new RegExp(`Closes #${number}\\.`));
     assert.equal(pr?.base, "main");
     assert.equal(stageOf(host.issue(number).labels), "PrOpen");
@@ -60,7 +60,7 @@ describe("the implement flow", () => {
     const number = queued(host, "Fix the widget", ["bug"]);
     host.script("implementer", builds({ "pkg/widget/main.txt": "v2" }));
     await runImplement(host, config, start);
-    assert.equal(host.prForBranch(branchFor(number))?.title, "fix(widget): fix the widget");
+    assert.equal(host.prForBranch(branchFor(number))?.title, `fix(widget): #${number} fix the widget`);
   });
 
   it("runs the implementer at high effort and denies never-edit paths", async () => {
@@ -93,7 +93,7 @@ describe("the implement flow", () => {
     host.script("implementer", builds({ "config/settings.txt": "x" }));
     await runImplement(host, config, start);
     const pr = host.prForBranch(branchFor(number));
-    assert.equal(pr?.title, "feat(tooling): make the widget fast");
+    assert.equal(pr?.title, `feat(tooling): #${number} make the widget fast`);
     assert.match(pr?.body ?? "", /human review/);
   });
 

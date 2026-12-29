@@ -9,12 +9,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { branchFor } from "../shared/branch.ts";
-import { LABELS } from "../shared/labels.ts";
-import { stageOf } from "../shared/lifecycle.ts";
-import { templatePath } from "../spec/spec-template.ts";
-import { FakeHost, type Files } from "../test/fake-host.ts";
-import { runAddress, runImplement, runReview, runSpec } from "../test/harness.ts";
+import { branchFor, FakeHost, LABELS, runAddress, runImplement, runReview, runSpec, stageOf, templatePath, type Files } from "../.sandcastle/testing.ts";
 import { config } from "./config.ts";
 
 const MANIFEST = "devcontainer-feature.json";
@@ -250,13 +245,13 @@ const start = { eventName: "issues", eventLabel: LABELS.implement } as const;
 
 describe("the repository config's paths and scopes, through the implement flow", () => {
   for (const [what, files, labels, title] of [
-    ["a Feature change takes the Feature id", { "src/widget-cache/install.sh": "x", "test/widget-cache/test.sh": "y" }, [], "feat(widget-cache): change the widget cache"],
-    ["a bug takes fix", { "src/widget-cache/install.sh": "x" }, ["bug"], "fix(widget-cache): change the widget cache"],
-    ["a documentation issue takes docs", { "docs/guide.md": "x" }, ["documentation"], "docs(docs): change the widget cache"],
-    ["a new Feature with its release entry takes the new id", { "src/gizmo/install.sh": "x", ".release-please-config.json": "{}" }, [], "feat(gizmo): change the widget cache"],
-    ["a tooling change takes ci", { "scripts/discover-features.sh": "x", "README.md": "y" }, ["enhancement"], "feat(ci): change the widget cache"],
-    ["a dev environment change takes devcontainer", { ".devcontainer/devcontainer.json": "{}" }, [], "feat(devcontainer): change the widget cache"],
-    ["a dependabot change takes deps", { ".github/dependabot.yml": "x" }, [], "feat(deps): change the widget cache"],
+    ["a Feature change takes the Feature id", { "src/widget-cache/install.sh": "x", "test/widget-cache/test.sh": "y" }, [], "feat(widget-cache): #1 change the widget cache"],
+    ["a bug takes fix", { "src/widget-cache/install.sh": "x" }, ["bug"], "fix(widget-cache): #1 change the widget cache"],
+    ["a documentation issue takes docs", { "docs/guide.md": "x" }, ["documentation"], "docs(docs): #1 change the widget cache"],
+    ["a new Feature with its release entry takes the new id", { "src/gizmo/install.sh": "x", ".release-please-config.json": "{}" }, [], "feat(gizmo): #1 change the widget cache"],
+    ["a tooling change takes ci", { "scripts/discover-features.sh": "x", "README.md": "y" }, ["enhancement"], "feat(ci): #1 change the widget cache"],
+    ["a dev environment change takes devcontainer", { ".devcontainer/devcontainer.json": "{}" }, [], "feat(devcontainer): #1 change the widget cache"],
+    ["a dependabot change takes deps", { ".github/dependabot.yml": "x" }, [], "feat(deps): #1 change the widget cache"],
   ] as const) {
     it(`titles the pull request so that ${what}`, async () => {
       const host = new FakeHost();
@@ -331,7 +326,8 @@ describe("the repository config's paths and scopes, through the implement flow",
   });
 
   for (const path of [
-    ".sandcastle/repo/config.ts",
+    ".factory/config.ts",
+    ".factory/config.test.ts",
     "AGENTS.md",
     "CLAUDE.md",
     "docs/adrs/0001-x.md",
@@ -394,7 +390,7 @@ describe("the repository config's paths and scopes, through the implement flow",
 
 describe("the repository config's scopes", () => {
   it("only produces scopes that the PR title lint allows", () => {
-    const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+    const root = join(dirname(fileURLToPath(import.meta.url)), "..");
     const allowed = execFileSync(join(root, "scripts", "discover-features.sh"), ["--root", root, "scopes"], { encoding: "utf8" }).trim().split("\n");
     const features = readdirSync(join(root, "src")).map((id) => [`src/${id}/install.sh`]);
     const tooling = [["scripts/x.sh"], ["docs/x.md"], [".github/dependabot.yml"], [".devcontainer/x.json"], [".release-please-config.json"]];

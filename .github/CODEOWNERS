@@ -1,11 +1,12 @@
-# Owners of the human-review paths in .sandcastle/repo/config.ts
+# Owners of the human-review paths in .factory/config.ts
 # (tiers.humanReview). A change to one of these paths needs the maintainer's
 # approval. Keep this file in step with that list:
-# .sandcastle/repo/codeowners.test.ts fails on any drift, in either direction.
+# .factory/codeowners.test.ts fails on any drift, in either direction.
 
 /.github/ @michaeldcanady
 /.agents/ @michaeldcanady
 /.sandcastle/ @michaeldcanady
+/.factory/ @michaeldcanady
 /.claude/ @michaeldcanady
 /AGENTS.md @michaeldcanady
 /CLAUDE.md @michaeldcanady

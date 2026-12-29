@@ -30,6 +30,14 @@ _Avoid_: org config, org defaults, global rules
 The layer that one repository adds on top of the Factory base: its protected paths, door rules, commit scopes, verify commands, extra Spec templates, and the text about its rules that the prompts include. It can add to the Factory base, but it never replaces a shared prompt or Spec template.
 _Avoid_: overrides, plugin, settings
 
+**Factory base**:
+Everything under `.sandcastle/`: the jobs, shared code, prompts, and tests that every repository running the factory shares. It is the package `@nerdit-tech/software-factory`, and it names no repository.
+_Avoid_: engine, framework
+
+**Repository config**:
+The `.factory/` directory, which holds the one repository's settings for the factory base: tiers, door rules, commands, and prompt context. It imports from the base only through the contract and testing entry points.
+_Avoid_: settings, factory config
+
 **Factory role**:
 One kind of agent that the factory runs, such as the specifier, implementer, reviewer, or addresser. Each has a prompt, a model, an effort level, and a spend limit.
 _Avoid_: agent (reserve for the running process), persona
