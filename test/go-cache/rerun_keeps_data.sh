@@ -24,12 +24,12 @@ check "onCreate.sh succeeds on a second run" /usr/local/share/go-cache/onCreate.
 
 check "build cache still symlinks to /mnt/go-build" test "$(readlink "$HOME/.cache/go-build")" = "/mnt/go-build"
 check "build cache keeps its data" grep -qx persisted "$HOME/.cache/go-build/marker"
-check "no nested symlink appears in /mnt/go-build" test ! -e "/mnt/go-build/$(basename "/mnt/go-build")"
+check "no nested symlink appears in /mnt/go-build" test ! -e "/mnt/go-build/go-build"
 check "no -old directory appears for the build cache" test ! -e "$HOME/.cache/go-build-old"
 
 check "module cache still symlinks to /mnt/go-pkg" test "$(readlink "$HOME/go/pkg")" = "/mnt/go-pkg"
 check "module cache keeps its data" grep -qx persisted "$HOME/go/pkg/marker"
-check "no nested symlink appears in /mnt/go-pkg" test ! -e "/mnt/go-pkg/$(basename "/mnt/go-pkg")"
+check "no nested symlink appears in /mnt/go-pkg" test ! -e "/mnt/go-pkg/go-pkg"
 check "no -old directory appears for the module cache" test ! -e "$HOME/go/pkg-old"
 
 reportResults

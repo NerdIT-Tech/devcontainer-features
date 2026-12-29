@@ -24,12 +24,12 @@ check "onCreate.sh succeeds on a second run" /usr/local/share/opencode-data/onCr
 
 check "data directory still symlinks to /mnt/opencode-data" test "$(readlink "$HOME/.local/share/opencode")" = "/mnt/opencode-data"
 check "data directory keeps its data" grep -qx persisted "$HOME/.local/share/opencode/marker"
-check "no nested symlink appears in /mnt/opencode-data" test ! -e "/mnt/opencode-data/$(basename "/mnt/opencode-data")"
+check "no nested symlink appears in /mnt/opencode-data" test ! -e "/mnt/opencode-data/opencode-data"
 check "no -old directory appears for the data directory" test ! -e "$HOME/.local/share/opencode-old"
 
 check "config directory still symlinks to /mnt/opencode-config" test "$(readlink "$HOME/.config/opencode")" = "/mnt/opencode-config"
 check "config directory keeps its data" grep -qx persisted "$HOME/.config/opencode/marker"
-check "no nested symlink appears in /mnt/opencode-config" test ! -e "/mnt/opencode-config/$(basename "/mnt/opencode-config")"
+check "no nested symlink appears in /mnt/opencode-config" test ! -e "/mnt/opencode-config/opencode-config"
 check "no -old directory appears for the config directory" test ! -e "$HOME/.config/opencode-old"
 
 reportResults

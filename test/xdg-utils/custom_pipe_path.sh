@@ -9,6 +9,7 @@ source dev-container-features-test-lib
 
 # pipe_receives <pipe> <url>: succeed if xdg-open writes exactly the URL to the
 # pipe. The timeouts stop a blocked read or write from hanging the test.
+# test.sh has the same function on purpose, so that each script stands alone.
 pipe_receives() {
   local pipe="$1" url="$2" received
   timeout 10 xdg-open "$url" &

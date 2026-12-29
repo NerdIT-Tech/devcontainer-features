@@ -19,7 +19,7 @@ check "onCreate.sh succeeds on a second run" /usr/local/share/claude-cache/onCre
 
 check "Claude Code directory still symlinks to /mnt/claude-cache" test "$(readlink "$HOME/.claude")" = "/mnt/claude-cache"
 check "Claude Code directory keeps its data" grep -qx persisted "$HOME/.claude/marker"
-check "no nested symlink appears in /mnt/claude-cache" test ! -e "/mnt/claude-cache/$(basename "/mnt/claude-cache")"
+check "no nested symlink appears in /mnt/claude-cache" test ! -e "/mnt/claude-cache/claude-cache"
 check "no -old directory appears for the Claude Code directory" test ! -e "$HOME/.claude-old"
 
 reportResults
