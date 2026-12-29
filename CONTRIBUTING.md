@@ -67,14 +67,14 @@ The default base image is `mcr.microsoft.com/devcontainers/base:ubuntu`.
 
 ## Commit conventions
 
-Conventional Commits are enforced in CI. Format: `<type>(<scope>): <subject>`
+Conventional Commits are enforced in CI. The pull request title must have the format `<type>(<scope>): #<issue> <subject>`. If no issue applies, add the `no-issue-required` label to skip the title check.
 
 Types: `feat`, `fix`, `docs`, `refactor`, `perf`, `chore`, `test`, `ci`
 
 Examples:
-- `feat(opencode): add version option for pinning releases`
-- `fix(claude-cache): handle pre-existing ~/.claude directory`
-- `docs: update contributing guide`
+- `feat(opencode): #39 add version option for pinning releases`
+- `fix(claude-cache): #12 handle pre-existing ~/.claude directory`
+- `docs(docs): #54 update contributing guide`
 
 ## Release process
 
