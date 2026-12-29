@@ -144,7 +144,7 @@ export async function implementPublish(
   await host.prs.create({
     head: branch,
     base: config.defaultBranch,
-    title: prTitle(type, scope, issue.title),
+    title: prTitle(type, scope, issue.number, issue.title),
     body: prBody(issue.number, `${review}${input.notes}`),
   });
   await applyEvent(host, issue.number, "pr-opened");

@@ -6,7 +6,7 @@
 //   - the artifacts it reads and the artifacts it writes
 //   - the code it runs, given a JobIo
 //
-// `run.ts` builds its job table from these definitions, and the flow tests walk
+// `cli.ts` builds its job table from these definitions, and the flow tests walk
 // them against a fake host, so the code and the tests follow one description.
 // The workflow files keep credentials and environments. A static test in
 // test/workflows.test.ts holds their job names, `needs` lists, and artifact
