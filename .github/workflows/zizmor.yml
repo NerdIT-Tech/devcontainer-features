@@ -1,11 +1,9 @@
 name: Zizmor
 
 on:
+  # No paths filter: the ruleset on main requires this check, and a required
+  # workflow that a filter skips stays pending and blocks the merge.
   pull_request:
-    paths:
-      - ".github/workflows/**"
-      - ".github/actions/**"
-      - ".github/zizmor.yml"
   push:
     branches: [main]
 
