@@ -245,13 +245,13 @@ const start = { eventName: "issues", eventLabel: LABELS.implement } as const;
 
 describe("the repository config's paths and scopes, through the implement flow", () => {
   for (const [what, files, labels, title] of [
-    ["a Feature change takes the Feature id", { "src/widget-cache/install.sh": "x", "test/widget-cache/test.sh": "y" }, [], "feat(widget-cache): change the widget cache"],
-    ["a bug takes fix", { "src/widget-cache/install.sh": "x" }, ["bug"], "fix(widget-cache): change the widget cache"],
-    ["a documentation issue takes docs", { "docs/guide.md": "x" }, ["documentation"], "docs(docs): change the widget cache"],
-    ["a new Feature with its release entry takes the new id", { "src/gizmo/install.sh": "x", ".release-please-config.json": "{}" }, [], "feat(gizmo): change the widget cache"],
-    ["a tooling change takes ci", { "scripts/discover-features.sh": "x", "README.md": "y" }, ["enhancement"], "feat(ci): change the widget cache"],
-    ["a dev environment change takes devcontainer", { ".devcontainer/devcontainer.json": "{}" }, [], "feat(devcontainer): change the widget cache"],
-    ["a dependabot change takes deps", { ".github/dependabot.yml": "x" }, [], "feat(deps): change the widget cache"],
+    ["a Feature change takes the Feature id", { "src/widget-cache/install.sh": "x", "test/widget-cache/test.sh": "y" }, [], "feat(widget-cache): #1 change the widget cache"],
+    ["a bug takes fix", { "src/widget-cache/install.sh": "x" }, ["bug"], "fix(widget-cache): #1 change the widget cache"],
+    ["a documentation issue takes docs", { "docs/guide.md": "x" }, ["documentation"], "docs(docs): #1 change the widget cache"],
+    ["a new Feature with its release entry takes the new id", { "src/gizmo/install.sh": "x", ".release-please-config.json": "{}" }, [], "feat(gizmo): #1 change the widget cache"],
+    ["a tooling change takes ci", { "scripts/discover-features.sh": "x", "README.md": "y" }, ["enhancement"], "feat(ci): #1 change the widget cache"],
+    ["a dev environment change takes devcontainer", { ".devcontainer/devcontainer.json": "{}" }, [], "feat(devcontainer): #1 change the widget cache"],
+    ["a dependabot change takes deps", { ".github/dependabot.yml": "x" }, [], "feat(deps): #1 change the widget cache"],
   ] as const) {
     it(`titles the pull request so that ${what}`, async () => {
       const host = new FakeHost();
