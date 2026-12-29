@@ -6,11 +6,6 @@ if ! command -v curl >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! command -v jq >/dev/null 2>&1; then
-  echo "jq is required to install OpenCode" >&2
-  exit 1
-fi
-
 install_dir="$(mktemp -d)"
 
 VERSION="${VERSION:-latest}"
@@ -30,30 +25,17 @@ installer_url_for_major() {
   fi
 }
 
-# Prints the newest release version (without the leading "v") of a major
-# version. The GitHub API returns releases newest first, 100 per page, so this
-# reads page by page until it finds a match or a page holds fewer than 100
-# releases (the last page).
+# Prints the highest release version (without the leading "v") of a major
+# version, or nothing when there is none. This reads the tag list that `git
+# fetch` uses, because the GitHub API allows only 60 anonymous requests an hour
+# for each IP address. The match skips prereleases and other tag prefixes.
 resolve_major() {
-  local major="$1" page=1 body match count
-  while :; do
-    if ! body=$(curl -fsSL "https://api.github.com/repos/anomalyco/opencode/releases?per_page=100&page=${page}"); then
-      echo "Unable to read the OpenCode releases from GitHub (page ${page})" >&2
-      return 1
-    fi
-    count=$(jq 'length' <<<"$body")
-    match=$(jq -r --arg major "$major" \
-      '[.[] | .tag_name | select(startswith("v" + $major + "."))] | first // empty | sub("^v"; "")' \
-      <<<"$body")
-    if [ -n "$match" ]; then
-      echo "$match"
-      return 0
-    fi
-    if [ "$count" -lt 100 ]; then
-      return 0
-    fi
-    page=$((page + 1))
-  done
+  local major="$1" refs
+  if ! refs=$(curl -fsSL --retry 3 "https://github.com/anomalyco/opencode.git/info/refs?service=git-upload-pack" | tr -d '\0'); then
+    echo "Unable to read the OpenCode tags from GitHub" >&2
+    return 1
+  fi
+  sed -n "s|^.* refs/tags/v\(${major}\.[0-9][0-9]*\.[0-9][0-9]*\)\$|\1|p" <<<"$refs" | sort -V | tail -n 1
 }
 
 # Runs an installer with HOME set to the temporary directory. An empty
