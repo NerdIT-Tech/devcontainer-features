@@ -6,18 +6,8 @@ set -euo pipefail
 # Injected by the devcontainer CLI at test time; not in the repo.
 # shellcheck source=/dev/null
 source dev-container-features-test-lib
-
-# pipe_receives <pipe> <url>: succeed if xdg-open writes exactly the URL to the
-# pipe. The timeouts stop a blocked read or write from hanging the test.
-# test.sh has the same function on purpose, so that each script stands alone.
-pipe_receives() {
-  local pipe="$1" url="$2" received
-  timeout 10 xdg-open "$url" &
-  received="$(timeout 10 cat "$pipe")" || true
-  wait "$!" || return 1
-  echo "received: $received"
-  [ "$received" = "$url" ]
-}
+# shellcheck source-path=SCRIPTDIR source=pipe-helpers.sh
+source "$(dirname "$0")/pipe-helpers.sh"
 
 mkdir -p /tmp/custom
 mkfifo /tmp/custom/browser-pipe

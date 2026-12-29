@@ -7,6 +7,8 @@ set -euo pipefail
 # Injected by the devcontainer CLI at test time; not in the repo.
 # shellcheck source=/dev/null
 source dev-container-features-test-lib
+# shellcheck source-path=SCRIPTDIR source=pipe-helpers.sh
+source "$(dirname "$0")/pipe-helpers.sh"
 
 check "xdg-utils package installed" dpkg -s xdg-utils
 check "xdg-open wrapper exists" test -x /usr/local/bin/xdg-open
@@ -19,18 +21,6 @@ cat > "$work/browser" <<EOF
 printf '%s\n' "\$@" > "$work/opened"
 EOF
 chmod +x "$work/browser"
-
-# pipe_receives <pipe> <url>: succeed if xdg-open writes exactly the URL to the
-# pipe. The timeouts stop a blocked read or write from hanging the test.
-# custom_pipe_path.sh has the same function on purpose, so that each script stands alone.
-pipe_receives() {
-  local pipe="$1" url="$2" received
-  timeout 10 xdg-open "$url" &
-  received="$(timeout 10 cat "$pipe")" || true
-  wait "$!" || return 1
-  echo "received: $received"
-  [ "$received" = "$url" ]
-}
 
 # falls_back <url>: succeed if the real xdg-open receives the URL. It passes the
 # URL to the program that BROWSER names, which is a stub that logs it.
