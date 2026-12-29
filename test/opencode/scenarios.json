@@ -42,5 +42,19 @@
         "features": {
             "opencode": {}
         }
+    },
+    "version_specific_v2": {
+        "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+        "features": {
+            "opencode": {
+                "version": "2.6.1"
+            }
+        }
+    },
+    "install_script": {
+        "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+        "features": {
+            "opencode": {}
+        }
     }
 }

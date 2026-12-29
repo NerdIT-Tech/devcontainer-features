@@ -1,0 +1,10 @@
+{
+    "custom_pipe_path": {
+        "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+        "features": {
+            "xdg-utils": {
+                "containerBrowserPipePath": "/tmp/custom/browser-pipe"
+            }
+        }
+    }
+}

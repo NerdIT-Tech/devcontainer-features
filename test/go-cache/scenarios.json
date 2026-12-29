@@ -4,5 +4,35 @@
         "features": {
             "go-cache": {}
         }
+    },
+    "existing_user_dir": {
+        "build": {
+            "dockerfile": "Dockerfile"
+        },
+        "features": {
+            "go-cache": {}
+        }
+    },
+    "rerun_keeps_data": {
+        "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+        "features": {
+            "go-cache": {}
+        }
+    },
+    "custom_paths": {
+        "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+        "containerEnv": {
+            "XDG_CACHE_HOME": "/home/vscode/custom-cache",
+            "GOPATH": "/home/vscode/custom-gopath"
+        },
+        "features": {
+            "go-cache": {}
+        }
+    },
+    "go_toolchain": {
+        "image": "mcr.microsoft.com/devcontainers/go:1",
+        "features": {
+            "go-cache": {}
+        }
     }
 }

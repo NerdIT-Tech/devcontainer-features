@@ -4,5 +4,38 @@
         "features": {
             "opencode-data": {}
         }
+    },
+    "existing_user_dir": {
+        "build": {
+            "dockerfile": "Dockerfile"
+        },
+        "features": {
+            "opencode-data": {}
+        }
+    },
+    "rerun_keeps_data": {
+        "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+        "features": {
+            "opencode-data": {}
+        }
+    },
+    "custom_xdg_dirs": {
+        "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+        "containerEnv": {
+            "XDG_DATA_HOME": "/home/vscode/custom-data",
+            "XDG_CONFIG_HOME": "/home/vscode/custom-config"
+        },
+        "features": {
+            "opencode-data": {}
+        }
+    },
+    "with_opencode_cli": {
+        "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+        "features": {
+            "opencode-data": {},
+            "opencode": {
+                "version": "1.18.34"
+            }
+        }
     }
 }
