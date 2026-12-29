@@ -4,5 +4,26 @@
         "features": {
             "claude-cache": {}
         }
+    },
+    "existing_user_dir": {
+        "build": {
+            "dockerfile": "Dockerfile"
+        },
+        "features": {
+            "claude-cache": {}
+        }
+    },
+    "rerun_keeps_data": {
+        "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+        "features": {
+            "claude-cache": {}
+        }
+    },
+    "root_user": {
+        "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+        "remoteUser": "root",
+        "features": {
+            "claude-cache": {}
+        }
     }
 }
