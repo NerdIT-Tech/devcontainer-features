@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Scenario test: check what a default install leaves behind, then run install.sh
 # again with a stub curl to cover the paths a successful build can't reach:
-# failures, release paging, and the choice of installer.
+# failures, the choice of release, and the choice of installer.
 #
 # The devcontainer CLI copies the Feature's source to .devcontainer/<id> in the
 # workspace, which is the directory this script runs in.
@@ -22,18 +22,19 @@ check "the installer leaves the shell startup files alone" \
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-mkdir "$work/empty" "$work/curl-only" "$work/stubs"
+mkdir "$work/empty" "$work/stubs"
 
-# The stub curl logs each URL and never uses the network. GitHub API pages come
-# from $work/page-<n>.json; a missing page fails like an HTTP error. An installer
-# URL returns a script that installs a fake opencode, which prints its version.
+# The stub curl logs each URL and never uses the network. The tag list comes from
+# $work/refs; if that file is missing, the stub fails like an HTTP error. An
+# installer URL returns a script that installs a fake opencode, which prints its
+# version.
 cat > "$work/stubs/curl" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
 url="\${*: -1}"
 echo "\$url" >> "$work/urls"
 case "\$url" in
-  https://api.github.com/*) cat "$work/page-\${url##*page=}.json" 2>/dev/null || exit 22 ;;
+  https://github.com/anomalyco/opencode.git/info/refs*) cat "$work/refs" 2>/dev/null || exit 22 ;;
   https://opencode.ai/*) cat "$work/fake-installer.sh" ;;
   *) exit 6 ;;
 esac
@@ -44,7 +45,6 @@ printf '#!/bin/sh\necho "fake %s"\n' "${VERSION:-newest}" > "$HOME/.opencode/bin
 chmod +x "$HOME/.opencode/bin/opencode"
 EOF
 chmod +x "$work/stubs/curl"
-ln -s "$work/stubs/curl" "$work/curl-only/curl"
 
 # run_install <version> [PATH]: run install.sh as root, as the build does.
 run_install() {
@@ -80,23 +80,31 @@ checksum="$(sha256sum "$opencode_path")"
 
 check "a missing curl fails with a clear message" \
   fails_with "curl is required to install OpenCode" latest "$work/empty"
-check "a missing jq fails with a clear message" \
-  fails_with "jq is required to install OpenCode" latest "$work/curl-only"
-check "a GitHub API error fails with a clear message" \
-  fails_with "Unable to read the OpenCode releases from GitHub (page 1)" 2
+check "a failed tag download fails with a clear message" \
+  fails_with "Unable to read the OpenCode tags from GitHub" 2
 
-echo '[{"tag_name": "v12.0.0"}, {"tag_name": "cli-rs-v1.0.0"}]' > "$work/page-1.json"
+# write_refs <tag...>: write a tag list in the format that git servers return.
+# The first line holds a NUL byte before the server's capabilities.
+write_refs() {
+  local sha=0123456789abcdef0123456789abcdef01234567 tag
+  printf '0032%s HEAD\0multi_ack\n' "$sha" > "$work/refs"
+  for tag in "$@"; do
+    printf '003f%s refs/tags/%s\n' "$sha" "$tag" >> "$work/refs"
+  done
+}
+
+# None of these tags is a stable 1.x release.
+write_refs v12.0.0 cli-rs-v1.0.0 v1.0.0-beta.1
 check "a major version with no release fails with a clear message" \
   fails_with "Unable to find a release for major version v1" 1
 check "a failed install keeps the existing binary" test "$(sha256sum "$opencode_path")" = "$checksum"
 
 # From here on, install.sh replaces the real binary with the fake one.
-# Page 1 is full and has no 1.x or 2.x release, so install.sh must read page 2.
-jq -n '[range(100) | {tag_name: "cli-rs-v0.1.\(.)"}]' > "$work/page-1.json"
-echo '[{"tag_name": "v2.9.1"}, {"tag_name": "v2.9.0"}, {"tag_name": "v1.20.3"}]' > "$work/page-2.json"
-check "major 2 resolves to its newest release on a later page" installs 2 2.9.1 "$v2_url"
-check "major 1 resolves to its newest release on a later page" installs 1 1.20.3 "$v1_url"
-check "a major version accepts a v prefix" installs v2 2.9.1 "$v2_url"
+# The highest version isn't last in the list, and it sorts below 2.9.1 as text.
+write_refs v1.20.3 v1.9.9 v2.10.0 v2.11.0-beta.1 v2.9.1 'v2.9.1^{}' v20.0.0 cli-rs-v2.99.0
+check "major 2 resolves to its highest stable release" installs 2 2.10.0 "$v2_url"
+check "major 1 resolves to its highest stable release" installs 1 1.20.3 "$v1_url"
+check "a major version accepts a v prefix" installs v2 2.10.0 "$v2_url"
 check "an exact 1.x version uses the OpenCode 1 installer" installs 1.18.34 1.18.34 "$v1_url"
 check "an exact 2.x version uses the OpenCode 2 installer" installs v2.6.1 2.6.1 "$v2_url"
 check "latest leaves the version choice to the OpenCode 2 installer" installs latest newest "$v2_url"
